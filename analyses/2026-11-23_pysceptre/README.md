@@ -15,8 +15,12 @@ kept: `results/2026-11-23_day_objects_qc/day{N}_pass_qc.h5mu`, written by
 
 Six cells take long: `calibration_nt`, `calibration_safe`, `power_check`,
 `discovery_run`, `gene_fits` and `trans_results`. A whole day takes about half
-an hour on a Mac (days 2 and 4: 27 and 32 minutes, 13 to 14 GB). Nothing is
-written to `results/` but the HTML of a command-line run.
+an hour on a Mac (days 0, 2 and 4: 28, 26 and 31 minutes, about 17 GB at peak). The `save_results` cell
+writes `results/2026-11-23_pysceptre/day{N}_discovery_with_power.tsv`:
+every tested discovery pair with its q-values, `bh_hit` and power at each effect
+size. A command-line run also keeps the HTML. After all three days, `pixi run
+python write_sidecar.py` writes `discovery_with_power.json` beside the tables: tool
+versions, md5s, the filter values (read from each notebook) and per-day counts.
 
 Days 2 and 4 are day 0's notebook with that day's file and labels. They keep
 day 0's pairwise QC cuts and IHW settings, so the days compare.

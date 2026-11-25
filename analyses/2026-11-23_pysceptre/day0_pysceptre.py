@@ -2642,6 +2642,37 @@ def direct_indirect(
 
 
 @app.cell(hide_code=True)
+def md_save_results(mo):
+    mo.md(r"""
+    ## Save
+
+    Every tested discovery pair, self promoters included, with its Benjamini-Hochberg
+    q-value and `bh_hit` (q below `FDR`), the IHW q-values, and power for each
+    negative effect size. Self promoters are outside the correction, so they have
+    no q-value and no power.
+    """)
+    return
+
+
+@app.cell
+def save_results(FDR, discovery_ihw, discovery_table, mo, pair_power):
+    _keys = ["grna_target", "response_id"]
+    _power = pair_power[_keys + [_c for _c in pair_power.columns if _c.startswith("power_")]]
+    _ihw = discovery_ihw[_keys + [_c for _c in discovery_ihw.columns if _c.endswith("_q_value")]]
+    _out = discovery_table.merge(_power, on=_keys, how="left", validate="one_to_one").merge(
+        _ihw, on=_keys, how="left", validate="one_to_one"
+    )
+    _out["bh_hit"] = (_out["q_value"] < FDR).where(_out["q_value"].notna()).astype("boolean")
+    assert len(_out) == len(discovery_table)
+    assert _out["power_15pct"].notna().sum() == discovery_table["in_fdr"].fillna(False).sum()
+
+    _path = mo.notebook_dir().parents[1] / "results" / "2026-11-23_pysceptre" / "day0_discovery_with_power.tsv"
+    _out.to_csv(_path, sep="\t", index=False)
+    mo.md(f"Wrote {len(_out):,} pairs to `{_path}`")
+    return
+
+
+@app.cell(hide_code=True)
 def md_helpers(mo):
     mo.md(r"""
     ## Helpers
