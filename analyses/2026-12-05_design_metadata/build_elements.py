@@ -263,7 +263,7 @@ def main():
     if elements.element_id.duplicated().any():
         raise SystemExit(f"duplicate element ids: {sorted(elements.element_id[elements.element_id.duplicated()])}")
     pairs = positive_control_pairs(elements, validated, t, target_ids, resolve)
-    elements.insert(cols.index("in_guide_library") + 1, "is_in_positive_control_pair", elements.element_id.isin(pairs.element_id))
+    elements.insert(cols.index("element_id") + 1, "is_in_positive_control_pair", elements.element_id.isin(pairs.element_id))
     elements = elements.sort_values(["chrom", "start", "end", "element_id"]).reset_index(drop=True)
     for c in ["start", "end"]:
         elements[c] = elements[c].astype(int)
@@ -273,6 +273,11 @@ def main():
     missing = target_ids - set(tss.gene_id)
     if missing:
         raise SystemExit(f"check 7 failed: target genes missing from GENCODE v43: {sorted(missing)}")
+    # the genes file names target genes in GENCODE v44; report where v43 names them differently
+    v43_symbol = dict(zip(gencode.gene_id, gencode.gene_symbol))
+    renamed = sorted({f"{s} (v44) = {v43_symbol[i]} (v43)" for i, s in
+                      zip(genes.intended_target_gene_id.str.split(".").str[0], genes.intended_target_gene_symbol) if v43_symbol[i] != s})
+    print(f"target genes named differently in v43 and v44: {len(renamed)} {renamed}")
 
     elements.to_csv(OUT / "design_elements.tsv", sep="\t", index=False)
     pairs.to_csv(OUT / "positive_control_pairs.tsv", sep="\t", index=False)

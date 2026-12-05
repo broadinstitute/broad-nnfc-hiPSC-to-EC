@@ -1,6 +1,6 @@
 """Read-only inventory of data/ and metadata/: one row per file or symlink.
 
-Run from the repo root: python analyses/2026-12-05_data_metadata_inventory/inventory.py
+Run from anywhere: python analyses/2026-12-05_data_metadata_inventory/inventory.py
 Writes results/2026-12-05_data_metadata_inventory/inventory.tsv. Changes nothing else.
 """
 
@@ -45,6 +45,7 @@ def code_texts():
 
 
 def main():
+    os.chdir(Path(__file__).resolve().parents[2])  # paths below are relative to the repo root
     rows = []
     for root in ROOTS:
         for p in walk(root):
@@ -64,7 +65,7 @@ def main():
     # hash only regular files whose size collides with another one: a unique size cannot be a duplicate
     by_size = defaultdict(list)
     for r in rows:
-        if r["kind"] == "file" and r["size"]:
+        if r["kind"] == "file" and r["size"] != "":  # empty files count: they are identical to each other
             by_size[r["size"]].append(r)
     for group in by_size.values():
         for r in group:
