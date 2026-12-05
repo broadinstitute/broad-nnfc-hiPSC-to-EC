@@ -1,0 +1,3 @@
+# Design elements exclude guide-based edits
+
+The design elements file is rebuilt from the original files alone: peaks and promoter windows as their files give them, hg19 sources lifted with liftOver, and no merging or dedupe. Every change made because of where guides map stays downstream, in the step that reads the guide mapping (`cau element-mapping`, boundary refinement). That covers the regions added for unassigned guides, boundaries extended to cover overhanging guides, and merging peaks or days by guide set. So the design file doesn't change when the guide mapping does, as it did with the v3 re-run. One consequence: the design elements file is not expected to equal the v3 element set (`elements_combined_v2.bed`). Only the output of the downstream step is.

@@ -1,0 +1,9 @@
+[workspace]
+name = "design-metadata"
+channels = ["conda-forge", "bioconda"]
+platforms = ["osx-arm64", "linux-64"]
+
+[dependencies]
+python = "3.13.*"
+pandas = "2.3.*"
+ucsc-liftover = "*"
