@@ -27,7 +27,7 @@ ELEMENTS = REPO / "data" / "design_peaks" / "elements_combined.bed"
 OLD_EXPORT = Path.home() / "GitHub/crispr-analysis-utils/results/hiPSC-to-EC_guides/igvf/guide_metadata.tsv"
 STORE = Path.home() / "Annotations/HG38/GENCODE/gencode.v43.annotation.parquet"
 VALIDATED = REPO / "metadata" / "legacy" / "validate_pairs_from_previous_studies_final.tsv"
-OUT = REPO / "results" / "2026-11-12_guide_design_v2" / "inputs"
+OUT = REPO / "results" / "2026-12-04_guide_design_v3" / "inputs"
 
 LIFTED = ["chr12:114126970-114129885", "chr12:114148790-114150612", "chr17:29293427-29293781"]
 C2CD6_GUIDE_END = 201_619_432
