@@ -26,7 +26,7 @@ def title(mo):
 
     Day 0 of the hiPSC-to-endothelial-cell differentiation screen, read out on a
     targeted panel of 292 genes: which elements regulate which genes. It starts
-    from the cells the day-0 QC notebook kept (`analyses/2026-11-23_day_objects_qc`)
+    from the cells the day-0 QC notebook kept (`analyses/2026-12-04_day_objects_qc`)
     and rebuilds the guide calls, the pairs and the covariates exactly as that
     notebook did. Then come the pysceptre tutorial's calibration check, power
     check, discovery, power and long-range steps
@@ -54,7 +54,7 @@ def imports(mo):
     import numpy as np
     import pandas as pd
     import pysceptre
-    from scipy import sparse, stats
+    from scipy import optimize, sparse, stats
 
     # marimo shows figures as SVG, with labels as real text: sharp at any zoom
     plt.rcParams["savefig.format"] = "svg"
@@ -62,7 +62,7 @@ def imports(mo):
     plt.rcParams["font.sans-serif"] = ["DejaVu Sans", "Arial", "Helvetica"]
 
     mo.md(f"pysceptre **{pysceptre.__version__}**, mudata **{mudata.__version__}**")
-    return matplotlib, mudata, np, pd, plt, pysceptre, sparse, stats
+    return matplotlib, mudata, np, optimize, pd, plt, pysceptre, sparse, stats
 
 
 @app.cell(hide_code=True)
@@ -79,7 +79,7 @@ def md_get_data(mo):
 
 @app.cell
 def get_data(mo):
-    data_path = mo.notebook_dir().parents[1] / "results" / "2026-11-23_day_objects_qc" / "day0_pass_qc.h5mu"
+    data_path = mo.notebook_dir().parents[1] / "results" / "2026-12-04_day_objects_qc" / "day0_pass_qc.h5mu"
     mo.md(f"`{data_path}`: {data_path.stat().st_size / 1e9:.2f} GB")
     return (data_path,)
 
@@ -438,11 +438,10 @@ def md_discovery(mo):
 
     Every element is tested against each readout gene whose TSS lies within 1 Mb of
     the element's midpoint, unless the pair is already a positive control or a
-    host-gene pair. As in the DC-TAP-seq paper, every discovery pair enters the
-    multiple-testing correction except a **self promoter**: a promoter element
-    against its own gene, one of the genes `putative_target_genes` names for it.
-    Self promoters are tested, but `in_fdr` is `False` for them. A promoter element
-    against another gene stays in.
+    host-gene pair. Only pairs of a **distal element** or an **enhancer**
+    (`FDR_ELEMENTS`) whose gene has at least `MIN_GENE_UMI` (1) mean UMI per cell
+    enter the multiple-testing correction; the threshold is fixed, the same on every
+    day. The other pairs are tested, but `in_fdr` is `False` for them.
     """)
     return
 
@@ -451,6 +450,7 @@ def md_discovery(mo):
 def discovery_pairs(
     elements,
     host_gene_pairs,
+    mdata,
     mo,
     np,
     pair_table,
@@ -473,16 +473,19 @@ def discovery_pairs(
     _new = ~pd.MultiIndex.from_frame(_near[["grna_target", "response_id"]]).isin(_taken)
     discovery_pairs = pair_table(_near[_new], "discovery", elements, readout_genes)
 
-    # as in the DC-TAP-seq paper, every pair enters the multiple-testing correction but a self promoter:
-    # a promoter element against its own gene, one of the genes putative_target_genes names for it
-    _own_genes = (
-        discovery_pairs["grna_target"].map(elements["putative_target_genes"].astype("string")).fillna("").str.split(",")
+    # only pairs of a distal element or an enhancer, on a gene with at least MIN_GENE_UMI mean UMIs per cell,
+    # enter the multiple-testing correction; the others are tested but kept out
+    FDR_ELEMENTS = ["distal element", "enhancer"]
+    MIN_GENE_UMI = 1  # mean UMIs per cell over all cells, the same on every day
+    _gene_mean = pd.Series(
+        np.asarray(mdata["gene"][:, readout_genes.index].X.mean(axis=0)).ravel(), index=readout_genes.index
     )
-    _gene = discovery_pairs["response_id"].str.replace(r"\.\d+$", "", regex=True)
-    _self_promoter = (discovery_pairs["genomic_element"] == "promoter").to_numpy() & np.array(
-        [_g in _own for _g, _own in zip(_gene, _own_genes)]
-    )
-    discovery_pairs["in_fdr"] = ~_self_promoter
+    discovery_pairs["gene_mean_umi"] = discovery_pairs["response_id"].map(_gene_mean).to_numpy()
+    _element_ok = discovery_pairs["genomic_element"].isin(FDR_ELEMENTS).to_numpy()
+    _expressed = (discovery_pairs["gene_mean_umi"] >= MIN_GENE_UMI).to_numpy()
+    discovery_pairs["in_fdr"] = _element_ok & _expressed
+    assert discovery_pairs["gene_mean_umi"].notna().all()
+    assert discovery_pairs["in_fdr"].any(), f"no {FDR_ELEMENTS} pair on a gene with {MIN_GENE_UMI}+ mean UMIs"
 
     _paired = pd.concat([positive_controls, host_gene_pairs, discovery_pairs])["grna_target"]
     _unpaired = int((~elements.index.isin(_paired)).sum())
@@ -494,7 +497,9 @@ def discovery_pairs(
                 f"{discovery_pairs['grna_target'].nunique():,} elements against "
                 f"{discovery_pairs['response_id'].nunique()} readout genes. "
                 f"**{int(discovery_pairs['in_fdr'].sum()):,}** enter the multiple-testing correction; "
-                f"{int(_self_promoter.sum()):,} self promoters are tested but do not. "
+                f"the other {int((~discovery_pairs['in_fdr']).sum()):,} are tested but do not: "
+                f"{int((~_element_ok).sum()):,} are promoter, exon or intron pairs and "
+                f"{int((_element_ok & ~_expressed).sum()):,} are on a gene below {MIN_GENE_UMI} mean UMI per cell. "
                 f"{int(_near.shape[0] - len(discovery_pairs)):,} pairs within 1 Mb are already positive "
                 f"controls or host-gene pairs, and {_unpaired:,} elements have no pair of any type."
             ),
@@ -719,8 +724,8 @@ def md_covariates(mo):
     count in a cell goes in as a covariate. We use sceptre's own high-MOI design,
     each count as a log:
 
-    - **sequencing depth**: the cell's gene UMIs and genes detected, over every
-      gene, not only the readout;
+    - **sequencing depth**: the cell's UMIs and genes detected over the readout
+      genes, the response matrix, as sceptre computes them (R's run did the same);
     - **guide load**: the cell's guide UMIs and guides detected (every guide with a
       UMI, assigned or not).
 
@@ -737,17 +742,17 @@ def md_covariates(mo):
 
 
 @app.cell
-def covariates(cell_ids, mdata, mo, np, pd):
-    _genes = mdata["gene"].obs.loc[cell_ids]
+def covariates(cell_ids, mdata, mo, np, pd, response_matrix):
     _guides = mdata["guide"].obs.loc[cell_ids]
 
-    # sceptre's high-MOI covariates, in its order; every cell has at least one of each, so no log(x + 1)
+    # sceptre's high-MOI covariates, in its order, the gene counts over the readout genes only, as sceptre
+    # computes them from its response matrix; every cell has at least one of each, so no log(x + 1)
     covariates = pd.DataFrame(
         {
-            "log_genes_detected": np.log(_genes["n_genes_by_counts"].to_numpy(dtype=float)),
-            "log_gene_umis": np.log(_genes["total_counts"].to_numpy(dtype=float)),
-            "log_guides_detected": np.log(_guides["n_guides_detected"].to_numpy(dtype=float)),
-            "log_guide_umis": np.log(_guides["total_guide_umis"].to_numpy(dtype=float)),
+            "log_response_n_nonzero": np.log(np.diff(response_matrix.tocsc().indptr).astype(float)),
+            "log_response_n_umis": np.log(np.asarray(response_matrix.sum(axis=0), dtype=float).ravel()),
+            "log_grna_n_nonzero": np.log(_guides["n_guides_detected"].to_numpy(dtype=float)),
+            "log_grna_n_umis": np.log(_guides["total_guide_umis"].to_numpy(dtype=float)),
             "channel": mdata.obs.loc[cell_ids, "channel_name"].astype(str).to_numpy(),
         },
         index=cell_ids,
@@ -774,7 +779,7 @@ def covariates(cell_ids, mdata, mo, np, pd):
                 + "\n\nMedian per cell, by replicate:"
             ),
             np.exp(_logs)
-            .set_axis(["genes detected", "gene UMIs", "guides detected", "guide UMIs"], axis=1)
+            .set_axis(["readout genes detected", "readout UMIs", "guides detected", "guide UMIs"], axis=1)
             .groupby(mdata.obs.loc[cell_ids, "replicate"].astype(str).to_numpy())
             .median()
             .round()
@@ -925,6 +930,7 @@ def calibration_settings(
     SIDE = "both"  # two-sided: decreases and increases
     SEED = 1
     FDR = 0.2  # Benjamini-Hochberg level, the DC-TAP-seq paper's, for the calibration and for discovery
+    MIN_EFFECT = 0.15  # a hit also changes the gene by at least 15%: the power analysis's reference effect
     N_JOBS = 8  # parallel jobs
 
     # R's defaults: as many pairs as discovery will test, and the median element's number of guides
@@ -933,13 +939,29 @@ def calibration_settings(
     PASS_QC_RATE = N_CALIBRATION_PAIRS / int(_tested.sum())
     CALIBRATION_GROUP_SIZE = int(elements["guides"].median())
 
+    # non-targeting guides that move one gene on their own, each reused in ~20 fake targets: together 12 of the
+    # 14 calibration hits. TSS_1927 binds POLDIP2's promoter; for the others no site has been found yet. See
+    # results/2026-12-04_guide_design_v3/NON_TARGETING_GUIDES_TO_CHECK.md
+    EXCLUDED_CONTROL_GUIDES = [
+        "240913_EC_TAPseq_TSS_1927",  # POLDIP2
+        "240913_EC_TAPseq_TSS_5175",  # DDX56
+        "240913_EC_TAPseq_TSS_5387",  # KIFC2
+        "240913_EC_TAPseq_TSS_5336",  # PIF1
+        "240913_EC_TAPseq_TSS_5087",  # TOP2A
+    ]
     control_guide_cells = {
-        _kind: guide_cells(_kind, guides, assignment.assigned) for _kind in ("non-targeting", "safe-targeting")
+        _kind: {
+            _g: _c for _g, _c in guide_cells(_kind, guides, assignment.assigned).items() if _g not in EXCLUDED_CONTROL_GUIDES
+        }
+        for _kind in ("non-targeting", "safe-targeting")
     }
+    assert sum(_g in _cells for _cells in control_guide_cells.values() for _g in EXCLUDED_CONTROL_GUIDES) == 0
+    assert all(_g in guides.index for _g in EXCLUDED_CONTROL_GUIDES)
 
     mo.md(
         f"- `SIDE` = `{SIDE}`, `moi=\"high\"`: each fake target against every other cell\n"
         f"- `FDR` = {FDR}: the Benjamini-Hochberg level, here and in discovery\n"
+        f"- `MIN_EFFECT` = {MIN_EFFECT:.0%}: a hit must also move the gene by at least this much, |fold change − 1|\n"
         f"- **{N_CALIBRATION_PAIRS:,}** calibration pairs, as many as the discovery pairs that pass QC "
         f"({PASS_QC_RATE:.1%} of them)\n"
         f"- **{CALIBRATION_GROUP_SIZE}** guides per fake target, the median element's\n"
@@ -948,10 +970,13 @@ def calibration_settings(
             f"{np.median([len(_c) for _c in _cells.values()]):.0f} cells each"
             for _kind, _cells in control_guide_cells.items()
         )
+        + f"\n- left out of the controls: {len(EXCLUDED_CONTROL_GUIDES)} non-targeting guides that move a gene "
+        "on their own (`EXCLUDED_CONTROL_GUIDES`)"
     )
     return (
         CALIBRATION_GROUP_SIZE,
         FDR,
+        MIN_EFFECT,
         N_CALIBRATION_PAIRS,
         N_JOBS,
         PASS_QC_RATE,
@@ -964,7 +989,6 @@ def calibration_settings(
 @app.cell
 def calibration_nt(
     CALIBRATION_GROUP_SIZE,
-    FDR,
     N_CALIBRATION_PAIRS,
     N_JOBS,
     N_NONZERO_CNTRL,
@@ -975,10 +999,8 @@ def calibration_nt(
     control_guide_cells,
     covariate_matrix,
     gene_ids,
-    mo,
     pysceptre,
     response_matrix,
-    stats,
 ):
     calibration_nt = pysceptre.run_calibration_check(
         response_matrix,
@@ -995,20 +1017,27 @@ def calibration_nt(
         seed=SEED,
         n_jobs=N_JOBS,
     )
+
+    return (calibration_nt,)
+
+
+@app.cell(hide_code=True)
+def calibration_nt_report(FDR, MIN_EFFECT, calibration_nt, mo, stats):
     _q = stats.false_discovery_control(calibration_nt["p_value"], method="bh")
     mo.md(
         f"**non-targeting**: {len(calibration_nt):,} pairs tested, "
         f"{calibration_nt['grna_target'].nunique():,} fake targets. "
         f"{(calibration_nt['p_value'] < 0.05).mean():.1%} have p < 0.05 (5% expected); "
-        f"**{int((_q < FDR).sum())}** pass Benjamini-Hochberg at {FDR} (0 expected)."
+        f"**{int((_q < FDR).sum())}** pass Benjamini-Hochberg at {FDR} (0 expected). "
+        f" Of these, **{int(((_q < FDR) & ((calibration_nt["fold_change"] - 1).abs() >= MIN_EFFECT)).sum())}** "
+        f"change the gene by at least {MIN_EFFECT:.0%}, the call discovery will make."
     )
-    return (calibration_nt,)
+    return
 
 
 @app.cell
 def calibration_safe(
     CALIBRATION_GROUP_SIZE,
-    FDR,
     N_CALIBRATION_PAIRS,
     N_JOBS,
     N_NONZERO_CNTRL,
@@ -1019,10 +1048,8 @@ def calibration_safe(
     control_guide_cells,
     covariate_matrix,
     gene_ids,
-    mo,
     pysceptre,
     response_matrix,
-    stats,
 ):
     calibration_safe = pysceptre.run_calibration_check(
         response_matrix,
@@ -1039,12 +1066,20 @@ def calibration_safe(
         seed=SEED,
         n_jobs=N_JOBS,
     )
+
+    return (calibration_safe,)
+
+
+@app.cell(hide_code=True)
+def calibration_safe_report(FDR, MIN_EFFECT, calibration_safe, mo, stats):
     _q = stats.false_discovery_control(calibration_safe["p_value"], method="bh")
     mo.md(
         f"**safe-targeting**: {len(calibration_safe):,} pairs tested, "
         f"{calibration_safe['grna_target'].nunique():,} fake targets. "
         f"{(calibration_safe['p_value'] < 0.05).mean():.1%} have p < 0.05 (5% expected); "
-        f"**{int((_q < FDR).sum())}** pass Benjamini-Hochberg at {FDR} (0 expected)."
+        f"**{int((_q < FDR).sum())}** pass Benjamini-Hochberg at {FDR} (0 expected). "
+        f" Of these, **{int(((_q < FDR) & ((calibration_safe["fold_change"] - 1).abs() >= MIN_EFFECT)).sum())}** "
+        f"change the gene by at least {MIN_EFFECT:.0%}, the call discovery will make."
     )
     return
 
@@ -1066,6 +1101,7 @@ def md_calibration_hits(mo):
 @app.cell
 def calibration_hits(
     FDR,
+    MIN_EFFECT,
     calibration_nt,
     cell_ids,
     control_guide_cells,
@@ -1093,16 +1129,21 @@ def calibration_hits(
         _fold = {_g: _expression[control_guide_cells["non-targeting"][_g]].mean() / _expression.mean() for _g in _guides}
         # the guide furthest from 1 on a log scale
         _top = max(_guides, key=lambda _g: abs(np.log2(max(_fold[_g], 1e-3))))
-        _hit = {"gene": _gene, "pair_fold_change": _pair.fold_change, "p_value": _pair.p_value, "element_cells": _element_cells}
+        _hit = {"gene": _gene, "pair_fold_change": _pair.fold_change, "p_value": _pair.p_value, "element_cells": _element_cells,
+                "above_min_effect": abs(_pair.fold_change - 1) >= MIN_EFFECT}
         _per_hit.append({**_hit, "guides": _guides, "top_guide": _top, "top_guide_fold_change": _fold[_top]})
         _rows += [{**_hit, "guide": _g, "guide_fold_change": _fold[_g]} for _g in _guides]
     calibration_hit_guides = pd.DataFrame(
-        _rows, columns=["gene", "pair_fold_change", "p_value", "element_cells", "guide", "guide_fold_change"]
+        _rows, columns=["gene", "pair_fold_change", "p_value", "element_cells", "above_min_effect", "guide", "guide_fold_change"]
     )
 
     mo.vstack(
         [
-            mo.md(f"**{len(_hits)}** non-targeting pairs pass Benjamini-Hochberg at {FDR}. Per hit, the element's guides and the one that moves the gene most:"),
+            mo.md(
+                f"**{len(_hits)}** non-targeting pairs pass Benjamini-Hochberg at {FDR}, "
+                f"**{int(((_hits['fold_change'] - 1).abs() >= MIN_EFFECT).sum())}** of them by at least {MIN_EFFECT:.0%} "
+                "(`above_min_effect`). Per hit, the element's guides and the one that moves the gene most:"
+            ),
             pd.DataFrame(_per_hit),
             mo.ui.table(calibration_hit_guides, selection=None),
         ]
@@ -1143,7 +1184,6 @@ def power_check(
     gene_ids,
     grna_target_cells,
     host_gene_pairs,
-    mo,
     pd,
     positive_controls,
     pysceptre,
@@ -1174,6 +1214,12 @@ def power_check(
         "significant",
         power_check["p_value"].lt(0.05).astype("boolean").where(power_check["pass_qc"]),
     )
+
+    return (power_check,)
+
+
+@app.cell(hide_code=True)
+def power_check_report(mo, power_check):
     _tested = power_check[power_check["pass_qc"]]
     _knockdown = (_tested["significant"] & (_tested["fold_change"] < 1)).astype(bool)
 
@@ -1190,7 +1236,15 @@ def power_check(
             ),
             _tested.assign(negative_effect=_knockdown.to_numpy())
             .groupby(["pair_type", "genomic_element"], observed=True, sort=False)
-            .agg(tested=("p_value", "size"), negative_effect=("negative_effect", "sum"), median_fold_change=("fold_change", "median")),
+            .agg(
+                tested=("p_value", "size"),
+                negative_effect=("negative_effect", "sum"),
+                median_effect_pct=("pct_change_es", "median"),  # pysceptre's % change in the gene
+                median_fold_change=("fold_change", "median"),
+            )
+            .assign(detected_pct=lambda _t: (100 * _t["negative_effect"] / _t["tested"]).round(1))
+            .round({"median_effect_pct": 1, "median_fold_change": 3})
+            .loc[:, ["tested", "negative_effect", "detected_pct", "median_effect_pct", "median_fold_change"]],
             mo.ui.table(power_check, selection=None),
         ]
     )
@@ -1249,10 +1303,11 @@ def md_discovery_table(mo):
     ### Hits
 
     Each tested pair with its annotations, and a q-value from Benjamini-Hochberg at
-    `FDR` (0.2, the DC-TAP-seq paper's level) over the pairs with `in_fdr`. Self
-    promoters keep their p-value but get no q-value. A hit is a pair with q below
-    `FDR`; its fold change says whether the effect is negative (below 1) or positive
-    (above 1).
+    `FDR` (0.2, the DC-TAP-seq paper's level) over the pairs with `in_fdr`: distal
+    elements and enhancers on genes with at least `MIN_GENE_UMI` mean UMI per cell.
+    The other pairs keep their p-value but get no q-value. A hit is a pair with q
+    below `FDR`; its fold change says whether the effect is negative (below 1) or
+    positive (above 1).
     """)
     return
 
@@ -1266,7 +1321,7 @@ def discovery_table(FDR, discovery_results, mo, np, pairs_qc, stats):
     assert discovery_table["pair_type"].eq("discovery").all()  # only discovery pairs, each once
     assert discovery_table["p_value"].notna().all()
 
-    # q-values only for the pairs in the correction: all but the self promoters
+    # q-values only for the pairs in the correction (in_fdr): see discovery_pairs
     _in_fdr = discovery_table["in_fdr"].fillna(False).to_numpy(dtype=bool)
     discovery_table["q_value"] = np.nan
     discovery_table.loc[_in_fdr, "q_value"] = stats.false_discovery_control(
@@ -1313,6 +1368,194 @@ def discovery_table(FDR, discovery_results, mo, np, pairs_qc, stats):
     return (discovery_table,)
 
 
+@app.cell
+def md_power(mo):
+    mo.md(r"""
+    ## Power: which pairs could the screen detect?
+
+    A pair that is not a hit either has no effect or could not have been detected.
+    Power separates the two: if this element had a negative effect of a given size
+    on this gene, how likely is this screen to call it? pysceptre answers it per
+    pair in closed form (its port of PerturbPlan's post-hoc power), from three
+    things the screen already holds:
+
+    - each gene's expression and dispersion, from the same negative-binomial fits
+      the test uses;
+    - the cells each of the element's guides was assigned to;
+    - the nominal p-value that Benjamini-Hochberg at `FDR` actually applied here.
+
+    Effects are negative, at 5, 10, 15, 25 and 50%; the DC-TAP-seq paper reports power
+    for a 15% effect. A pair counts as powered at 80%. The across-guide spread of
+    the fold change, `FOLD_CHANGE_SD`, is not measured here: 0.13 is the value
+    PerturbPlan's example uses and pysceptre was validated with.
+    """)
+    return
+
+
+@app.cell
+def gene_fits(
+    N_JOBS,
+    covariate_matrix,
+    gene_ids,
+    mo,
+    pysceptre,
+    response_matrix,
+):
+    # each gene's negative-binomial fit, as discovery made it: the expression scale the power formula needs
+    gene_fits = pysceptre.pipeline.discovery.fit_all_genes(
+        response_matrix,
+        gene_ids,
+        covariate_matrix,
+        batch_width=1,
+        n_jobs=N_JOBS,
+        # n_cells x covariates² floats, built once and shared: each job would otherwise build its own
+        x_outer_flat_shared=pysceptre.glm.irls.x_outer_flat(covariate_matrix),
+    )
+    mo.md(f"{len(gene_fits)} genes fitted")
+    return (gene_fits,)
+
+
+@app.cell
+def pair_power(
+    FDR,
+    PAIR_CLASSES,
+    assignment,
+    covariate_matrix,
+    discovery_table,
+    gene_fits,
+    gene_ids,
+    guides,
+    mo,
+    np,
+    pd,
+    pysceptre,
+    response_matrix,
+):
+    EFFECT_SIZES = [0.05, 0.10, 0.15, 0.25, 0.50]  # negative effects; 15% is the DC-TAP-seq paper's reference
+    FOLD_CHANGE_SD = 0.13  # across-guide sd of the fold change: PerturbPlan's example value, not measured here
+    MIN_POWER = 0.8
+
+    # one row per guide and its element, and the cells each guide was assigned to
+    _targeted = np.flatnonzero(guides["intended_target_chr"].notna().to_numpy())
+    _g = guides.iloc[_targeted]
+    _design = pd.DataFrame(
+        {
+            "grna_id": _g.index,
+            "grna_target": _g["intended_target_chr"].astype(str)
+            + ":"
+            + _g["intended_target_start"].astype("int64").astype(str)
+            + "-"
+            + _g["intended_target_end"].astype("int64").astype(str),
+        }
+    )
+    _calls = assignment.assigned.tocsr()
+    _cells_per_grna = pysceptre.analytical_power.cells_per_grna_from_assignments(
+        _design, {guides.index[_i]: _calls.indices[_calls.indptr[_i] : _calls.indptr[_i + 1]] for _i in _targeted}
+    )
+    _baseline = pysceptre.analytical_power.baseline_expression_stats_from_fits(
+        covariate_matrix, gene_fits, gene_subset=gene_ids
+    )
+
+    # the nominal p-value Benjamini-Hochberg at FDR applied; the left tail at half of it, as pysceptre validated
+    _tested = discovery_table.loc[discovery_table["in_fdr"].fillna(False).to_numpy(dtype=bool)]
+    POWER_CUTOFF = pysceptre.analytical_power.bh_nominal_cutoff(_tested["p_value"].to_numpy(), FDR)
+
+    pair_power = _tested[["grna_target", "response_id", "gene_symbol", "genomic_element", "distance_to_tss", "p_value", "q_value"]].copy()
+    for _es in EFFECT_SIZES:
+        pair_power[f"power_{round(100 * _es)}pct"] = pysceptre.analytical_power.compute_power(
+            _tested[["grna_target", "response_id"]],
+            _cells_per_grna,
+            _baseline,
+            fold_change_mean=1 - _es,
+            fold_change_sd=FOLD_CHANGE_SD,
+            cutoff=POWER_CUTOFF / 2,
+            num_total_cells=response_matrix.shape[1],
+            side="left",
+        )["power"].to_numpy()
+
+    _columns = [f"power_{round(100 * _es)}pct" for _es in EFFECT_SIZES]
+    _class = pd.Categorical(pair_power["genomic_element"].astype(str).map(PAIR_CLASSES), categories=list(PAIR_CLASSES.values()))
+    _powered = (pair_power[_columns] >= MIN_POWER).groupby(_class, observed=False).mean().mul(100).round(1)
+    _powered.insert(0, "pairs", pd.Series(_class).value_counts().reindex(_powered.index).to_numpy())
+    _hit = (pair_power["q_value"] < FDR).to_numpy()
+    _well = (pair_power["power_15pct"] >= MIN_POWER).to_numpy()
+
+    mo.vstack(
+        [
+            mo.md(
+                f"Benjamini-Hochberg at {FDR} applied p < {POWER_CUTOFF:.2e}. "
+                f"**{_well.mean():.0%}** of the {len(pair_power):,} pairs in the correction have "
+                f"{MIN_POWER:.0%} power for a 15% negative effect; "
+                f"{int((_hit & _well).sum())} of the {int(_hit.sum())} hits are among them."
+            ),
+            mo.md(f"Share of pairs with {MIN_POWER:.0%} power, by class and effect size (%):"),
+            _powered.rename_axis("pair class"),
+        ]
+    )
+    return EFFECT_SIZES, MIN_POWER, pair_power
+
+
+@app.cell(hide_code=True)
+def md_power_curves(mo):
+    mo.md(r"""
+    ### How many pairs could the screen detect?
+
+    Power depends most on how much the gene is expressed, so the pairs in the correction are split
+    into five groups by their gene's mean UMIs per cell, a fifth of the pairs each.
+    Each line counts a group's pairs with 80% power at each effect size. At no
+    effect, power is the test's false-positive rate, so no pair is powered.
+    """)
+    return
+
+
+@app.cell
+def power_curves(
+    EFFECT_SIZES,
+    MIN_POWER,
+    gene_ids,
+    mo,
+    np,
+    pair_power,
+    pd,
+    plot_powered_by_effect,
+    response_matrix,
+):
+    # genes in five groups of mean expression, cut so each group holds a fifth of the pairs
+    _mean = pd.Series(np.asarray(response_matrix.mean(axis=1)).ravel(), index=list(gene_ids))
+    _expression = pair_power["response_id"].map(_mean)
+    _cuts = np.quantile(_expression, [0.2, 0.4, 0.6, 0.8])
+    _names = [f"< {_cuts[0]:.2g}"] + [f"{_a:.2g}–{_b:.2g}" for _a, _b in zip(_cuts[:-1], _cuts[1:])] + [f"≥ {_cuts[-1]:.2g}"]
+    _group = pd.cut(_expression, [-np.inf, *_cuts, np.inf], right=False, labels=_names)
+
+    # rows: effect sizes; columns: expression groups; values: pairs with MIN_POWER
+    _powered = pd.DataFrame(
+        {
+            _es: (pair_power[f"power_{round(100 * _es)}pct"] >= MIN_POWER).groupby(_group, observed=False).sum()
+            for _es in EFFECT_SIZES
+        }
+    ).T
+    _totals = pd.Series(_group).value_counts()
+    _table = _powered.T.rename(columns=lambda _es: f"{_es:.0%}")
+    _table.insert(0, "pairs", _totals.reindex(_table.index).to_numpy())
+
+    mo.vstack(
+        [
+            plot_powered_by_effect(
+                _powered,
+                totals=_totals,
+                reference=0.15,
+                reference_label="the DC-TAP-seq paper's 15%",
+                legend_title="Gene expression, mean UMIs per cell",
+                title="Pairs of highly expressed genes are powered at smaller effects",
+                subtitle=f"Day 0: pairs in the correction with {MIN_POWER:.0%} power, by size of negative effect",
+            ),
+            mo.md(f"Pairs with {MIN_POWER:.0%} power, by gene mean UMIs per cell and negative effect:"),
+            _table.rename_axis("mean UMIs per cell"),
+        ]
+    )
+    return
+
+
 @app.cell(hide_code=True)
 def md_discovery_ihw(mo):
     mo.md(r"""
@@ -1324,9 +1567,8 @@ def md_discovery_ihw(mo):
     safe-targeting calibration's p-values run small for highly expressed genes.
     Distance to the TSS should be, since the test never sees where an element is.
 
-    IHW runs twice: with the 20 strata pyIHW chooses for these pairs, kept for
-    reference, and with 5, whose weights agree better across folds (see "Fewer
-    strata" below).
+    IHW runs with 5 strata. pyIHW would choose 20 for these pairs, but 5 give
+    weights that agree better across folds (see "Fewer strata" below).
     """)
     return
 
@@ -1335,7 +1577,7 @@ def md_discovery_ihw(mo):
 def discovery_ihw(FDR, SEED, discovery_table, mo, np):
     import pyihw
 
-    IHW_STRATA = (20, 5)  # 20 is pyIHW's own choice for these pairs; 5 steadies the weights (ihw_bins)
+    IHW_STRATA = (5,)  # pyIHW would choose 20 for these pairs; 5 steadies the weights (ihw_bins)
 
     # the pairs in the correction, with the distance to the TSS as the covariate
     _pairs = discovery_table.loc[
@@ -1408,23 +1650,8 @@ def md_ihw_qc(mo):
     disagree mean a weight the data barely supports. Above a p-value of 0.5 nearly every
     pair is null, so each stratum's p-values should be flat there: a tilt would mean
     distance changes the null, and the FDR would no longer be controlled. Last, the hits
-    per stratum under each correction. Each check has two plots: 20 strata, then 5.
+    per stratum under each correction.
     """)
-    return
-
-
-@app.cell
-def ihw20_weights_plot(ihw_fits, ihw_strata, plot_ihw_weights):
-    _n = 20
-    _labels = [f"{_kb:.0f}" for _kb in ihw_strata[_n]["to_kb"]]
-    _weights = ihw_fits[_n].weights(levels_only=True)  # strata x folds, the strata in ihw_strata's order
-    plot_ihw_weights(
-        _weights,
-        _labels,
-        xlabel="Distance to the TSS, kb: each stratum's upper edge",
-        title=f"Pairs within {_labels[0]} kb get {_weights[0].mean():.1f} times the weight",
-        subtitle=f"Day 0: IHW's weight per stratum of distance to the TSS, {_n} strata; Benjamini-Hochberg's is 1",
-    )
     return
 
 
@@ -1439,33 +1666,6 @@ def ihw5_weights_plot(ihw_fits, ihw_strata, plot_ihw_weights):
         xlabel="Distance to the TSS, kb: each stratum's upper edge",
         title=f"Pairs within {_labels[0]} kb get {_weights[0].mean():.1f} times the weight",
         subtitle=f"Day 0: IHW's weight per stratum of distance to the TSS, {_n} strata; Benjamini-Hochberg's is 1",
-    )
-    return
-
-
-@app.cell
-def ihw20_pvalues_plot(
-    discovery_ihw,
-    ihw_strata,
-    np,
-    plot_pvalues_by_stratum,
-    stats,
-):
-    _n = 20
-    _strata = discovery_ihw[f"ihw{_n}_stratum"]
-    _pvalues = [discovery_ihw.loc[_strata == _s, "p_value"].to_numpy() for _s in ihw_strata[_n].index]
-    # uniformity above 0.5, five bins per stratum, Bonferroni over the strata
-    _tilted = sum(
-        stats.chisquare(np.histogram(_p[_p > 0.5], np.linspace(0.5, 1, 6))[0]).pvalue < 0.05 / len(_pvalues)
-        for _p in _pvalues
-    )
-    plot_pvalues_by_stratum(
-        _pvalues,
-        [f"≤ {_kb:.0f} kb" for _kb in ihw_strata[_n]["to_kb"]],
-        title="Above 0.5 the p-values are flat in every stratum"
-        if _tilted == 0
-        else f"Above 0.5 the p-values are not flat in {_tilted} of {len(_pvalues)} strata",
-        subtitle=f"Day 0: pairs per p-value bin, {_n} strata of distance to the TSS; dashed, the count if all were null",
     )
     return
 
@@ -1493,20 +1693,6 @@ def ihw5_pvalues_plot(
         if _tilted == 0
         else f"Above 0.5 the p-values are not flat in {_tilted} of {len(_pvalues)} strata",
         subtitle=f"Day 0: pairs per p-value bin, {_n} strata of distance to the TSS; dashed, the count if all were null",
-    )
-    return
-
-
-@app.cell
-def ihw20_hits_plot(FDR, ihw_strata, plot_hits_by_stratum):
-    _n = 20
-    plot_hits_by_stratum(
-        ihw_strata[_n][["bh_hits", "ihw_hits"]].set_axis(["Benjamini-Hochberg", "IHW"], axis=1),
-        [f"{_kb:.0f}" for _kb in ihw_strata[_n]["to_kb"]],
-        xlabel="Distance to the TSS, kb: each stratum's upper edge",
-        title=f"IHW finds {ihw_strata[_n]['ihw_hits'].sum()} hits, against "
-        f"{ihw_strata[_n]['bh_hits'].sum()} with Benjamini-Hochberg",
-        subtitle=f"Day 0: hits at FDR {FDR} per stratum of distance to the TSS, {_n} strata",
     )
     return
 
@@ -1559,7 +1745,7 @@ def ihw_lost_table(FDR, discovery_ihw, ihw_fits, mo, pd):
             mo.md(
                 f"Of Benjamini-Hochberg's {int(_bh.sum())} hits:\n\n" + "\n".join(_lines) + "\n\nA weight under 10⁻⁶ "
                 "means IHW gave the pair's stratum almost none of the error budget in its fold, so even a very small "
-                "p-value does not pass. The table holds the hits dropped with either number of strata."
+                "p-value does not pass."
             ),
             mo.ui.table(ihw_lost, selection=None),
         ]
@@ -1576,7 +1762,7 @@ def md_ihw_bins(mo):
     per stratum, so a fold can give a stratum no weight at all. Here IHW runs again at 20,
     10, 5 and 3 strata, each with six seeds (the seed sets the folds). Per number of
     strata: the hits, the Benjamini-Hochberg hits lost, the pairs with a weight under
-    10⁻⁶, and how many of the lost hits are lost under every seed.
+    10⁻⁶, and how many of the lost hits are lost under every seed. The correction above uses 5.
     """)
     return
 
@@ -1791,205 +1977,25 @@ def filter_sweep(
 @app.cell
 def note_ihw(mo):
     mo.md(r"""
-    /// note | Weighting pairs instead of cutting them
+    /// note | Cutting pairs, then weighting them
 
-    The sweep drops pairs below a threshold, and picking the threshold from its hits
-    would undo the FDR control. Independent hypothesis weighting (IHW; Ignatiadis
-    et al., 2016) instead gives some pairs more of the error budget than others, with
-    no threshold to choose and the FDR still controlled. It runs after discovery, with
-    pyIHW, weighted by distance to the TSS. Power, the covariate this sweep uses, is
-    not usable there: IHW needs a covariate independent of the p-value under the null,
-    and the safe-targeting calibration's p-values run small for highly expressed genes.
+    Two steps decide which pairs share the error budget. First a cut: a pair enters
+    the correction only if its gene has at least `MIN_GENE_UMI` (1) mean UMI per cell
+    (`discovery_pairs`), a threshold fixed in advance and the same on every day.
+    Choosing the cut from the hits, here or in the sweep above, would undo the FDR
+    control. Then independent
+    hypothesis weighting (IHW; Ignatiadis et al., 2016), with pyIHW, gives the pairs
+    left more or less of the budget by their distance to the TSS, in 5 strata, with
+    no threshold to choose and the FDR still controlled.
+
+    A cut keeps the FDR control only if it is independent of the p-value under the
+    null, and expression is not quite: and the safe-targeting
+    calibration's p-values run small for highly expressed genes. This is also why
+    power cannot be IHW's covariate. Keeping the expressed genes keeps those whose null
+    p-values run small, so check the calibration among the genes above `MIN_GENE_UMI` before relying
+    on the cut.
     ///
     """)
-    return
-
-
-@app.cell
-def md_power(mo):
-    mo.md(r"""
-    ## Power: which pairs could the screen detect?
-
-    A pair that is not a hit either has no effect or could not have been detected.
-    Power separates the two: if this element had a negative effect of a given size
-    on this gene, how likely is this screen to call it? pysceptre answers it per
-    pair in closed form (its port of PerturbPlan's post-hoc power), from three
-    things the screen already holds:
-
-    - each gene's expression and dispersion, from the same negative-binomial fits
-      the test uses;
-    - the cells each of the element's guides was assigned to;
-    - the nominal p-value that Benjamini-Hochberg at `FDR` actually applied here.
-
-    Effects are negative, at 5, 10, 15, 25 and 50%; the DC-TAP-seq paper reports power
-    for a 15% effect. A pair counts as powered at 80%. The across-guide spread of
-    the fold change, `FOLD_CHANGE_SD`, is not measured here: 0.13 is the value
-    PerturbPlan's example uses and pysceptre was validated with.
-    """)
-    return
-
-
-@app.cell
-def gene_fits(
-    N_JOBS,
-    covariate_matrix,
-    gene_ids,
-    mo,
-    pysceptre,
-    response_matrix,
-):
-    # each gene's negative-binomial fit, as discovery made it: the expression scale the power formula needs
-    gene_fits = pysceptre.pipeline.discovery.fit_all_genes(
-        response_matrix,
-        gene_ids,
-        covariate_matrix,
-        batch_width=1,
-        n_jobs=N_JOBS,
-        # n_cells x covariates² floats, built once and shared: each job would otherwise build its own
-        x_outer_flat_shared=pysceptre.glm.irls.x_outer_flat(covariate_matrix),
-    )
-    mo.md(f"{len(gene_fits)} genes fitted")
-    return (gene_fits,)
-
-
-@app.cell
-def pair_power(
-    FDR,
-    PAIR_CLASSES,
-    assignment,
-    covariate_matrix,
-    discovery_table,
-    gene_fits,
-    gene_ids,
-    guides,
-    mo,
-    np,
-    pd,
-    pysceptre,
-    response_matrix,
-):
-    EFFECT_SIZES = [0.05, 0.10, 0.15, 0.25, 0.50]  # negative effects; 15% is the DC-TAP-seq paper's reference
-    FOLD_CHANGE_SD = 0.13  # across-guide sd of the fold change: PerturbPlan's example value, not measured here
-    MIN_POWER = 0.8
-
-    # one row per guide and its element, and the cells each guide was assigned to
-    _targeted = np.flatnonzero(guides["intended_target_chr"].notna().to_numpy())
-    _g = guides.iloc[_targeted]
-    _design = pd.DataFrame(
-        {
-            "grna_id": _g.index,
-            "grna_target": _g["intended_target_chr"].astype(str)
-            + ":"
-            + _g["intended_target_start"].astype("int64").astype(str)
-            + "-"
-            + _g["intended_target_end"].astype("int64").astype(str),
-        }
-    )
-    _calls = assignment.assigned.tocsr()
-    _cells_per_grna = pysceptre.analytical_power.cells_per_grna_from_assignments(
-        _design, {guides.index[_i]: _calls.indices[_calls.indptr[_i] : _calls.indptr[_i + 1]] for _i in _targeted}
-    )
-    _baseline = pysceptre.analytical_power.baseline_expression_stats_from_fits(
-        covariate_matrix, gene_fits, gene_subset=gene_ids
-    )
-
-    # the nominal p-value Benjamini-Hochberg at FDR applied; the left tail at half of it, as pysceptre validated
-    _tested = discovery_table.loc[discovery_table["in_fdr"].fillna(False).to_numpy(dtype=bool)]
-    POWER_CUTOFF = pysceptre.analytical_power.bh_nominal_cutoff(_tested["p_value"].to_numpy(), FDR)
-
-    pair_power = _tested[["grna_target", "response_id", "gene_symbol", "genomic_element", "distance_to_tss", "p_value", "q_value"]].copy()
-    for _es in EFFECT_SIZES:
-        pair_power[f"power_{round(100 * _es)}pct"] = pysceptre.analytical_power.compute_power(
-            _tested[["grna_target", "response_id"]],
-            _cells_per_grna,
-            _baseline,
-            fold_change_mean=1 - _es,
-            fold_change_sd=FOLD_CHANGE_SD,
-            cutoff=POWER_CUTOFF / 2,
-            num_total_cells=response_matrix.shape[1],
-            side="left",
-        )["power"].to_numpy()
-
-    _columns = [f"power_{round(100 * _es)}pct" for _es in EFFECT_SIZES]
-    _class = pd.Categorical(pair_power["genomic_element"].astype(str).map(PAIR_CLASSES), categories=list(PAIR_CLASSES.values()))
-    _powered = (pair_power[_columns] >= MIN_POWER).groupby(_class, observed=False).mean().mul(100).round(1)
-    _powered.insert(0, "pairs", pd.Series(_class).value_counts().reindex(_powered.index).to_numpy())
-    _hit = (pair_power["q_value"] < FDR).to_numpy()
-    _well = (pair_power["power_15pct"] >= MIN_POWER).to_numpy()
-
-    mo.vstack(
-        [
-            mo.md(
-                f"Benjamini-Hochberg at {FDR} applied p < {POWER_CUTOFF:.2e}. "
-                f"**{_well.mean():.0%}** of the {len(pair_power):,} pairs in the correction have "
-                f"{MIN_POWER:.0%} power for a 15% negative effect; "
-                f"{int((_hit & _well).sum())} of the {int(_hit.sum())} hits are among them."
-            ),
-            mo.md(f"Share of pairs with {MIN_POWER:.0%} power, by class and effect size (%):"),
-            _powered.rename_axis("pair class"),
-        ]
-    )
-    return EFFECT_SIZES, MIN_POWER, pair_power
-
-
-@app.cell(hide_code=True)
-def md_power_curves(mo):
-    mo.md(r"""
-    ### How many pairs could the screen detect?
-
-    Power depends most on how much the gene is expressed, so the pairs are split
-    into five groups by their gene's mean UMIs per cell, a fifth of the pairs each.
-    Each line counts a group's pairs with 80% power at each effect size. At no
-    effect, power is the test's false-positive rate, so no pair is powered.
-    """)
-    return
-
-
-@app.cell
-def power_curves(
-    EFFECT_SIZES,
-    MIN_POWER,
-    gene_ids,
-    mo,
-    np,
-    pair_power,
-    pd,
-    plot_powered_by_effect,
-    response_matrix,
-):
-    # genes in five groups of mean expression, cut so each group holds a fifth of the pairs
-    _mean = pd.Series(np.asarray(response_matrix.mean(axis=1)).ravel(), index=list(gene_ids))
-    _expression = pair_power["response_id"].map(_mean)
-    _cuts = np.quantile(_expression, [0.2, 0.4, 0.6, 0.8])
-    _names = [f"< {_cuts[0]:.2g}"] + [f"{_a:.2g}–{_b:.2g}" for _a, _b in zip(_cuts[:-1], _cuts[1:])] + [f"≥ {_cuts[-1]:.2g}"]
-    _group = pd.cut(_expression, [-np.inf, *_cuts, np.inf], right=False, labels=_names)
-
-    # rows: effect sizes; columns: expression groups; values: pairs with MIN_POWER
-    _powered = pd.DataFrame(
-        {
-            _es: (pair_power[f"power_{round(100 * _es)}pct"] >= MIN_POWER).groupby(_group, observed=False).sum()
-            for _es in EFFECT_SIZES
-        }
-    ).T
-    _totals = pd.Series(_group).value_counts()
-    _table = _powered.T.rename(columns=lambda _es: f"{_es:.0%}")
-    _table.insert(0, "pairs", _totals.reindex(_table.index).to_numpy())
-
-    mo.vstack(
-        [
-            plot_powered_by_effect(
-                _powered,
-                totals=_totals,
-                reference=0.15,
-                reference_label="the DC-TAP-seq paper's 15%",
-                legend_title="Gene expression, mean UMIs per cell",
-                title="Pairs of highly expressed genes are powered at smaller effects",
-                subtitle=f"Day 0: pairs in the correction with {MIN_POWER:.0%} power, by size of negative effect",
-            ),
-            mo.md(f"Pairs with {MIN_POWER:.0%} power, by gene mean UMIs per cell and negative effect:"),
-            _table.rename_axis("mean UMIs per cell"),
-        ]
-    )
     return
 
 
@@ -2415,34 +2421,6 @@ def corrections_trans(
 
 
 @app.cell
-def ihw20_long_range_plot(
-    LONG_RANGE_BINS,
-    corrections_by_distance,
-    links_vs_trans,
-    np,
-    plot_links_vs_trans,
-):
-    _n = 20
-    _counts = links_vs_trans(corrections_by_distance[f"IHW, {_n} strata"])
-    # the bins within 100 kb against those beyond it
-    _upper = np.asarray(LONG_RANGE_BINS[1:], dtype=float)
-    _near, _far = _counts[_upper <= 100_000], _counts[_upper > 100_000]
-
-
-    def _share(d):
-        _k = d["significant cis"].sum()
-        return f"{d['cis above the trans level'].sum() / _k:.0%}" if _k else "none"
-
-
-    plot_links_vs_trans(
-        _counts,
-        title=f"{_share(_near)} of links within 100 kb clear the trans level, {_share(_far)} beyond",
-        subtitle=f"Day 0, IHW with {_n} strata: pairs significant with a negative effect, by distance to the TSS",
-    )
-    return
-
-
-@app.cell
 def ihw5_long_range_plot(
     LONG_RANGE_BINS,
     corrections_by_distance,
@@ -2495,6 +2473,10 @@ def md_direct_indirect(mo):
 
     The probability depends on distance alone, and so do IHW's weights, so the links IHW drops sit at
     low probability by construction. What the cell shows is how low.
+
+    Every link is listed with its probability. It is a model estimate from distance alone, the same
+    for all pairs at a given distance, and DC-TAP reads it for negative-effect links only. The next
+    cell makes the indirect side pair-specific.
     """)
     return
 
@@ -2576,16 +2558,12 @@ def direct_indirect(
         how="left",
         validate="one_to_one",
     )
-    _drop20, _drop5 = (_hits["ihw20_q_value"] >= FDR).to_numpy(), (_hits["ihw5_q_value"] >= FDR).to_numpy()
-    DCTAP_IHW = ["kept by both", "dropped by IHW 20 only", "dropped by IHW 5 only", "dropped by both"]
+    DCTAP_IHW = ["kept by IHW", "dropped by IHW"]
+    _dropped = (_hits[f"ihw{IHW_STRATA[0]}_q_value"] >= FDR).to_numpy()
     dctap_links = _hits.assign(
         distance_kb=_hits["distance"].abs() / 1e3,
         p_direct=_p_direct(_hits["distance"]),
-        ihw=np.select(
-            [_drop20 & _drop5, _drop20, _drop5],
-            ["dropped by both", "dropped by IHW 20 only", "dropped by IHW 5 only"],
-            default="kept by both",
-        ),
+        ihw=np.where(_dropped, DCTAP_IHW[1], DCTAP_IHW[0]),
     )
 
     # the fit against the counts it was fitted to: the links above the indirect level, all and beyond 500 kb
@@ -2632,13 +2610,124 @@ def direct_indirect(
             _check,
             mo.md("Benjamini-Hochberg's links by what IHW does with them:"),
             _summary,
-            dctap_links.loc[dctap_links["ihw"] != DCTAP_IHW[0], ["gene_symbol", "genomic_element", "distance_kb", "p_direct", "ihw"]]
+            mo.md("Each link, nearest first; 1 − `p_direct` is its probability of an indirect effect:"),
+            dctap_links[["gene_symbol", "genomic_element", "distance_kb", "p_direct", "ihw"]]
             .sort_values("distance_kb")
             .round({"distance_kb": 1, "p_direct": 2})
             .reset_index(drop=True),
         ]
     )
+    return dctap_fit, dctap_links
+
+
+@app.cell(hide_code=True)
+def md_direct_indirect_pair(mo):
+    mo.md(r"""
+    ### A pair-specific indirect rate
+
+    DC-TAP's indirect rate is one number for the screen. But some genes respond to many elements on
+    other chromosomes, a proliferation gene to anything that slows growth, and a hit on such a gene is
+    more likely indirect at any distance. So here the indirect rate of a pair is the screen's rate
+    times two factors, one for its gene and one for its element: how often that gene, or that element,
+    is called in the trans tests, at DC-TAP's cutoff and with a negative effect, over the screen's
+    rate. Each is shrunk towards the screen's rate by a beta-binomial prior fitted by maximum
+    likelihood across genes, or across elements, so a single lucky call moves little. A gene or element
+    with no trans test keeps factor 1. The direct rate is DC-TAP's power law in distance, unchanged:
+
+    `p_direct_pair` = direct(*d*) / (direct(*d*) + indirect rate × gene factor × element factor)
+
+    Each gene has about 870 trans tests, enough for its own rate; each element about 120, at a rate near
+    0.2%, so the element factor stays close to 1. The trans calls themselves come from the same
+    negative-binomial test, and a gene whose null p-values run small is called more often in trans too,
+    so the gene factor also carries miscalibration, not only biology. The saved table carries
+    `p_direct`, `indirect_rate_pair` and `p_direct_pair` for every tested pair.
+    """)
     return
+
+
+@app.cell(hide_code=True)
+def direct_indirect_pair(
+    dctap_fit,
+    dctap_links,
+    discovery_table,
+    long_range,
+    mo,
+    np,
+    optimize,
+    pd,
+    stats,
+):
+    # DC-TAP's model with a pair-specific indirect rate: the screen's rate, scaled by how often this gene, and
+    # this element, are called in the trans tests, each shrunk to the screen's level by a beta-binomial prior
+    _keys = ["grna_target", "response_id"]
+    _bg = long_range.background
+    _called = ((_bg["p_value"] <= dctap_fit["cutoff"]) & (_bg["log_2_fold_change"] < 0)).to_numpy()
+
+
+    def _shrunk(by):
+        """Each group's trans tests and calls, its rate shrunk to a beta prior fitted by maximum likelihood,
+        and that rate over the prior's mean: 1 for a group like the rest, or with no trans test."""
+        _t = pd.DataFrame({"by": _bg[by].to_numpy(), "called": _called}).groupby("by")["called"].agg(tests="size", calls="sum")
+
+        def _nll(theta):
+            _mean, _size = 1 / (1 + np.exp(-theta[0])), np.exp(theta[1])
+            return -stats.betabinom.logpmf(_t["calls"], _t["tests"], _mean * _size, (1 - _mean) * _size).sum()
+
+        _start = np.log(_t["calls"].sum() / (_t["tests"].sum() - _t["calls"].sum()))
+        _fit = optimize.minimize(_nll, [_start, np.log(100.0)], bounds=[(-12, 0), (0, np.log(1e7))])
+        assert _fit.success, _fit.message
+        _mean, _size = 1 / (1 + np.exp(-_fit.x[0])), np.exp(_fit.x[1])
+        _t["rate"] = (_t["calls"] + _mean * _size) / (_t["tests"] + _size)
+        _t["factor"] = _t["rate"] / _mean
+        return _t, {"prior_mean": float(_mean), "prior_size": float(_size)}
+
+
+    dctap_gene_rates, _gene_prior = _shrunk("response_id")
+    dctap_element_rates, _element_prior = _shrunk("grna_target")
+
+    # every tested pair: DC-TAP's probability, and the pair-specific one
+    _direct = np.minimum(dctap_fit["a"] * discovery_table["distance_to_tss"].abs().to_numpy(dtype=float) ** dctap_fit["b"], 1)
+    _gene_factor = discovery_table["response_id"].map(dctap_gene_rates["factor"]).fillna(1).to_numpy()
+    _element_factor = discovery_table["grna_target"].map(dctap_element_rates["factor"]).fillna(1).to_numpy()
+    _indirect_pair = np.minimum(dctap_fit["indirect_rate"] * _gene_factor * _element_factor, 1)
+    dctap_pairs = discovery_table[_keys].assign(
+        p_direct=_direct / (_direct + dctap_fit["indirect_rate"]),
+        indirect_rate_pair=_indirect_pair,
+        p_direct_pair=_direct / (_direct + _indirect_pair),
+    )
+    assert dctap_pairs[["p_direct", "indirect_rate_pair", "p_direct_pair"]].notna().all().all()
+
+    _symbols = discovery_table.drop_duplicates("response_id").set_index("response_id")["gene_symbol"]
+    _hits = (
+        dctap_pairs.merge(dctap_links[_keys + ["gene_symbol", "genomic_element", "distance_kb", "ihw"]], on=_keys)
+        .assign(gene_factor=lambda _d: _d["response_id"].map(dctap_gene_rates["factor"]).fillna(1))
+        .sort_values("p_direct_pair")
+    )
+    mo.vstack(
+        [
+            mo.md(
+                f"Genes: a beta prior with mean {_gene_prior['prior_mean']:.2%} and size {_gene_prior['prior_size']:,.0f}, "
+                f"against about {dctap_gene_rates['tests'].median():,.0f} trans tests per gene, so a gene's own calls count: "
+                f"its factor runs from {dctap_gene_rates['factor'].min():.2f} to {dctap_gene_rates['factor'].max():.1f}. "
+                f"Elements: size {_element_prior['prior_size']:,.0f} against about {dctap_element_rates['tests'].median():,.0f} "
+                f"tests each, so an element's factor stays between {dctap_element_rates['factor'].min():.2f} and "
+                f"{dctap_element_rates['factor'].max():.2f}. {int(discovery_table['response_id'].map(dctap_gene_rates['factor']).isna().groupby(discovery_table['response_id']).first().sum())} "
+                f"of {discovery_table['response_id'].nunique()} genes have no trans test and keep factor 1. "
+                f"**{int((_hits['p_direct_pair'] < 0.5).sum())} of {len(_hits)} links** are below 0.5 with the pair's rate, "
+                f"{int((_hits['p_direct'] < 0.5).sum())} with the screen's."
+            ),
+            mo.md("The genes most often called in trans, with their factor on the screen's indirect rate:"),
+            dctap_gene_rates.assign(gene_symbol=dctap_gene_rates.index.map(_symbols))
+            .sort_values("factor", ascending=False)
+            .head(10)[["gene_symbol", "tests", "calls", "rate", "factor"]]
+            .round({"rate": 4, "factor": 2}),
+            mo.md("Each link, least likely direct first:"),
+            _hits[["gene_symbol", "genomic_element", "distance_kb", "gene_factor", "p_direct", "p_direct_pair", "ihw"]]
+            .round({"distance_kb": 1, "gene_factor": 2, "p_direct": 2, "p_direct_pair": 2})
+            .reset_index(drop=True),
+        ]
+    )
+    return (dctap_pairs,)
 
 
 @app.cell(hide_code=True)
@@ -2646,27 +2735,39 @@ def md_save_results(mo):
     mo.md(r"""
     ## Save
 
-    Every tested discovery pair, self promoters included, with its Benjamini-Hochberg
-    q-value and `bh_hit` (q below `FDR`), the IHW q-values, and power for each
-    negative effect size. Self promoters are outside the correction, so they have
-    no q-value and no power.
+    Every tested discovery pair, those outside the correction included, with its
+    Benjamini-Hochberg q-value and `bh_hit` (q below `FDR`), the IHW q-values, power
+    for each negative effect size, and the probability that an effect is direct:
+    `p_direct`, DC-TAP's from distance alone, and `p_direct_pair`, with the pair's own
+    indirect rate `indirect_rate_pair` (see "Direct and indirect effects"). Pairs
+    outside the correction (promoter, exon and intron pairs, and genes below
+    `MIN_GENE_UMI`) have no q-value and no power.
     """)
     return
 
 
 @app.cell
-def save_results(FDR, discovery_ihw, discovery_table, mo, pair_power):
+def save_results(
+    FDR,
+    dctap_pairs,
+    discovery_ihw,
+    discovery_table,
+    mo,
+    pair_power,
+):
     _keys = ["grna_target", "response_id"]
     _power = pair_power[_keys + [_c for _c in pair_power.columns if _c.startswith("power_")]]
     _ihw = discovery_ihw[_keys + [_c for _c in discovery_ihw.columns if _c.endswith("_q_value")]]
-    _out = discovery_table.merge(_power, on=_keys, how="left", validate="one_to_one").merge(
-        _ihw, on=_keys, how="left", validate="one_to_one"
+    _out = (
+        discovery_table.merge(_power, on=_keys, how="left", validate="one_to_one")
+        .merge(_ihw, on=_keys, how="left", validate="one_to_one")
+        .merge(dctap_pairs, on=_keys, how="left", validate="one_to_one")
     )
     _out["bh_hit"] = (_out["q_value"] < FDR).where(_out["q_value"].notna()).astype("boolean")
-    assert len(_out) == len(discovery_table)
+    assert len(_out) == len(discovery_table) and _out[["p_direct", "p_direct_pair"]].notna().all().all()
     assert _out["power_15pct"].notna().sum() == discovery_table["in_fdr"].fillna(False).sum()
 
-    _path = mo.notebook_dir().parents[1] / "results" / "2026-11-23_pysceptre" / "day0_discovery_with_power.tsv"
+    _path = mo.notebook_dir().parents[1] / "results" / "2026-12-04_pysceptre" / "day0_discovery_with_power.tsv"
     _out.to_csv(_path, sep="\t", index=False)
     mo.md(f"Wrote {len(_out):,} pairs to `{_path}`")
     return

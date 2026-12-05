@@ -114,7 +114,7 @@ def md_get_data(mo):
     mo.md(r"""
     ## Get the data
 
-    The day-2 object, `results/2026-11-12_day_objects/days/day2.h5mu`, holds every
+    The day-2 object, `results/2026-12-04_day_objects/days/day2.h5mu`, holds every
     barcode past its channel's 100-UMI floor, with the QC flags `flag_cells.py`
     set in `obs`. The GENCODE v43 store the guide design was annotated with gives
     each gene its TSS.
@@ -124,7 +124,7 @@ def md_get_data(mo):
 
 @app.cell(hide_code=True)
 def get_data(Path, mo):
-    data_path = mo.notebook_dir().parents[1] / "results" / "2026-11-12_day_objects" / "days" / "day2.h5mu"
+    data_path = mo.notebook_dir().parents[1] / "results" / "2026-12-04_day_objects" / "days" / "day2.h5mu"
     STORE = Path.home() / "Annotations" / "HG38" / "GENCODE" / "gencode.v43.annotation.parquet"
     mo.md(
         f"- `{data_path}`: {data_path.stat().st_size / 1e9:.2f} GB\n"
@@ -1582,6 +1582,74 @@ def identical_guide_sets(
     return
 
 
+@app.cell
+def md_remove_shared_guides(mo):
+    mo.md(r"""
+    ### Remove cells that share three or more guides
+
+    An exact guide set is a strict test: a copy of a cell can gain or lose a guide at
+    the threshold. Here two cells are linked when they share at least three guides,
+    whatever else they carry, with twin spacers (differing only in the first base)
+    counted once. Shuffling the guide labels within each replicate, keeping each
+    cell's number of guides and each guide's number of cells, shows how many cells
+    chance alone would link.
+
+    Copies of one cell are not independent observations, so every linked cell is
+    removed. From here on the notebook, and the h5mu it writes, use the cells that
+    remain: `mdata_qc` and `assigned_qc`.
+    """)
+    return
+
+
+@app.cell
+def remove_shared_guides(assignment, guides, mdata, mo, np, sparse):
+    MIN_SHARED_GUIDES = 3
+
+    # twin spacers count as one guide: their reads spill into each other
+    _twin, _code = np.unique(guides["spacer"].astype(str).str[-19:].to_numpy(), return_inverse=True)
+    _collapse = sparse.csr_matrix(
+        (np.ones(len(_code)), (_code, np.arange(len(_code)))), shape=(len(_twin), len(_code))
+    )
+    _cells = (_collapse @ assignment.assigned).T.tocsr()  # cells × spacers
+    _cells.data[:] = 1
+    _replicate = mdata.obs.loc[mdata["guide"].obs_names, "replicate"].astype(str).to_numpy()
+
+
+    def _linked(cells):
+        """Positions of the cells sharing at least MIN_SHARED_GUIDES guides with another cell."""
+        _shared = sparse.triu(cells @ cells.T, k=1).tocoo()
+        _hit = _shared.data >= MIN_SHARED_GUIDES
+        return np.union1d(_shared.row[_hit], _shared.col[_hit])
+
+
+    # chance: guide labels shuffled across the calls of each replicate
+    _rng = np.random.default_rng(0)
+    _coo = _cells.tocoo()
+    _col = _coo.col.copy()
+    for _r in np.unique(_replicate):
+        _at = np.flatnonzero(_replicate[_coo.row] == _r)
+        _col[_at] = _rng.permutation(_col[_at])
+    _shuffled = sparse.csr_matrix((np.ones(len(_col)), (_coo.row, _col)), shape=_cells.shape)
+    _shuffled.data[:] = 1
+
+    _removed = _linked(_cells)
+    _by_chance = len(_linked(_shuffled))
+    _keep = np.ones(_cells.shape[0], dtype=bool)
+    _keep[_removed] = False
+    _kept = mdata["guide"].obs_names[_keep]
+
+    assigned_qc = assignment.assigned[:, _keep].tocsr()  # guides × the cells kept
+    mdata_qc = mdata[mdata.obs_names.isin(_kept)].copy()
+    assert mdata_qc["guide"].obs_names.equals(_kept)
+
+    mo.md(
+        f"**{len(_removed):,}** cells share at least {MIN_SHARED_GUIDES} guides with another cell; with the "
+        f"guide labels shuffled, {_by_chance:,} would. Removing them all leaves **{mdata_qc.n_obs:,}** of the "
+        f"{mdata.n_obs:,} cells ({mdata_qc.n_obs / mdata.n_obs:.1%})."
+    )
+    return MIN_SHARED_GUIDES, assigned_qc, mdata_qc
+
+
 @app.cell(hide_code=True)
 def md_unassigned(mo):
     mo.md(r"""
@@ -1643,7 +1711,7 @@ def md_cells_per_element(mo):
 
 
 @app.cell
-def cells_per_element(assignment, guides, np, pd, plot_cells_per, sparse):
+def i(assigned_qc, assignment, guides, np, pd, plot_cells_per, sparse):
     _targeted = guides["intended_target_chr"].notna().to_numpy()
     _g = guides.loc[_targeted].assign(
         chr=lambda d: d["intended_target_chr"].astype(str),
@@ -1657,7 +1725,7 @@ def cells_per_element(assignment, guides, np, pd, plot_cells_per, sparse):
         shape=(len(_ids), len(guides)),
     )
     # elements × cells: a cell carrying two guides of one element counts once
-    element_cells = (_member @ assignment.assigned.astype(np.int32)).tocsr()
+    element_cells = (_member @ assigned_qc.astype(np.int32)).tocsr()
     element_cells.sort_indices()
 
     elements = (
@@ -1927,7 +1995,7 @@ def pysceptre_inputs(
     element_cells,
     elements,
     host_gene_pairs,
-    mdata,
+    mdata_qc,
     mo,
     np,
     pd,
@@ -1935,11 +2003,11 @@ def pysceptre_inputs(
     readout_genes,
 ):
     # pysceptre refers to cells by position, so both modalities must list them in the same order
-    assert mdata["gene"].obs_names.equals(mdata["guide"].obs_names)
+    assert mdata_qc["gene"].obs_names.equals(mdata_qc["guide"].obs_names)
 
-    cell_ids = mdata["gene"].obs_names  # barcodes: column i of response_matrix is cell_ids[i]
+    cell_ids = mdata_qc["gene"].obs_names  # barcodes: column i of response_matrix is cell_ids[i]
     gene_ids = list(readout_genes.index)  # genes: row i of response_matrix is gene_ids[i]
-    response_matrix = mdata["gene"][:, gene_ids].X.T.tocsr()  # readout genes × cells
+    response_matrix = mdata_qc["gene"][:, gene_ids].X.T.tocsr()  # readout genes × cells
 
     grna_target_cells = {
         _target: element_cells.indices[element_cells.indptr[_i] : element_cells.indptr[_i + 1]]
@@ -2167,9 +2235,9 @@ def md_covariates(mo):
 
 
 @app.cell
-def covariates(cell_ids, mdata, mo, np, pd):
-    _genes = mdata["gene"].obs.loc[cell_ids]
-    _guides = mdata["guide"].obs.loc[cell_ids]
+def covariates(cell_ids, mdata_qc, mo, np, pd):
+    _genes = mdata_qc["gene"].obs.loc[cell_ids]
+    _guides = mdata_qc["guide"].obs.loc[cell_ids]
 
     # sceptre's high-MOI covariates, in its order; every cell has at least one of each, so no log(x + 1)
     covariates = pd.DataFrame(
@@ -2178,7 +2246,7 @@ def covariates(cell_ids, mdata, mo, np, pd):
             "log_gene_umis": np.log(_genes["total_counts"].to_numpy(dtype=float)),
             "log_guides_detected": np.log(_guides["n_guides_detected"].to_numpy(dtype=float)),
             "log_guide_umis": np.log(_guides["total_guide_umis"].to_numpy(dtype=float)),
-            "channel": mdata.obs.loc[cell_ids, "channel_name"].astype(str).to_numpy(),
+            "channel": mdata_qc.obs.loc[cell_ids, "channel_name"].astype(str).to_numpy(),
         },
         index=cell_ids,
     )
@@ -2205,7 +2273,7 @@ def covariates(cell_ids, mdata, mo, np, pd):
             ),
             np.exp(_logs)
             .set_axis(["genes detected", "gene UMIs", "guides detected", "guide UMIs"], axis=1)
-            .groupby(mdata.obs.loc[cell_ids, "replicate"].astype(str).to_numpy())
+            .groupby(mdata_qc.obs.loc[cell_ids, "replicate"].astype(str).to_numpy())
             .median()
             .round()
             .astype(int)
@@ -2241,25 +2309,27 @@ def save_h5mu(
     MIN_GENE_UMIS,
     MIN_READOUT_PCT,
     MIN_RIBO_PCT,
+    MIN_SHARED_GUIDES,
     data_path,
-    mdata,
+    mdata_qc,
     mo,
     save_button,
 ):
     mo.stop(not save_button.value, mo.md("Press the button to write the file."))
 
-    OUT = mo.notebook_dir().parents[1] / "results" / "2026-11-23_day_objects_qc" / f"{data_path.stem}_pass_qc.h5mu"
+    OUT = mo.notebook_dir().parents[1] / "results" / "2026-12-04_day_objects_qc" / f"{data_path.stem}_pass_qc.h5mu"
     OUT.parent.mkdir(parents=True, exist_ok=True)
-    mdata.uns["cell_limits"] = {
+    mdata_qc.uns["cell_limits"] = {
         "min_gene_umis": MIN_GENE_UMIS,
         "min_readout_pct": MIN_READOUT_PCT,
         "min_ribo_pct": MIN_RIBO_PCT,
     }
-    mdata.uns["source"] = str(data_path)
+    mdata_qc.uns["shared_guides_filter"] = {"min_shared_guides": MIN_SHARED_GUIDES}
+    mdata_qc.uns["source"] = str(data_path)
     _partial = OUT.with_suffix(".partial.h5mu")
-    mdata.write_h5mu(_partial, compression="gzip")
+    mdata_qc.write_h5mu(_partial, compression="gzip")
     _partial.replace(OUT)  # only a finished write takes the final name
-    mo.md(f"Wrote **{mdata.n_obs:,}** cells to `{OUT}` ({OUT.stat().st_size / 2**30:.1f} GiB).")
+    mo.md(f"Wrote **{mdata_qc.n_obs:,}** cells to `{OUT}` ({OUT.stat().st_size / 2**30:.1f} GiB).")
     return
 
 

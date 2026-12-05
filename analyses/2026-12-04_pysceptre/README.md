@@ -1,8 +1,8 @@
 # pysceptre on the day objects
 
 One marimo notebook per day, starting from the cells that day's QC notebook
-kept: `results/2026-11-23_day_objects_qc/day{N}_pass_qc.h5mu`, written by
-`analyses/2026-11-23_day_objects_qc`. Each notebook:
+kept: `results/2026-12-04_day_objects_qc/day{N}_pass_qc.h5mu`, written by
+`analyses/2026-12-04_day_objects_qc`. Each notebook:
 
 - rebuilds the guide calls, the elements, the pairs, the pairwise QC and the
   covariates with the QC notebook's own cells, so they match it;
@@ -16,7 +16,7 @@ kept: `results/2026-11-23_day_objects_qc/day{N}_pass_qc.h5mu`, written by
 Six cells take long: `calibration_nt`, `calibration_safe`, `power_check`,
 `discovery_run`, `gene_fits` and `trans_results`. A whole day takes about half
 an hour on a Mac (days 0, 2 and 4: 28, 26 and 31 minutes, about 17 GB at peak). The `save_results` cell
-writes `results/2026-11-23_pysceptre/day{N}_discovery_with_power.tsv`:
+writes `results/2026-12-04_pysceptre/day{N}_discovery_with_power.tsv`:
 every tested discovery pair with its q-values, `bh_hit` and power at each effect
 size. A command-line run also keeps the HTML. After all three days, `pixi run
 python write_sidecar.py` writes `discovery_with_power.json` beside the tables: tool
@@ -48,5 +48,5 @@ To run a day from the command line and keep its outputs:
 
 ```sh
 pixi run marimo export html --no-sandbox day2_pysceptre.py \
-    -o ../../results/2026-11-23_pysceptre/day2_pysceptre.html
+    -o ../../results/2026-12-04_pysceptre/day2_pysceptre.html
 ```

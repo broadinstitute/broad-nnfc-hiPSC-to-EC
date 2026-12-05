@@ -22,8 +22,8 @@ import pysceptre
 
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-RESULTS = ROOT / "results" / "2026-11-23_pysceptre"
-INPUTS = ROOT / "results" / "2026-11-23_day_objects_qc"
+RESULTS = ROOT / "results" / "2026-12-04_pysceptre"
+INPUTS = ROOT / "results" / "2026-12-04_day_objects_qc"
 DAYS = [int(d) for d in sys.argv[1:]] or [0, 2, 4]
 PACKAGES = ["pysceptre", "ihw-py", "marimo", "numpy", "scipy", "pandas", "anndata", "mudata"]
 
@@ -131,8 +131,7 @@ def day_entry(day):
         ),
         "pairs_powered_15pct": int(powered.sum()),
         "benjamini_hochberg": bh,
-        "ihw_20_strata": counts(table, "ihw20_q_value", fdr),
-        "ihw_5_strata": counts(table, "ihw5_q_value", fdr),
+        **{f"ihw_{n}_strata": counts(table, f"ihw{n}_q_value", fdr) for n in settings["ihw_strata"]},
     }
 
 
@@ -153,6 +152,8 @@ sidecar = {
         "negative_effect": "fold_change < 1",
         "power": "one-sided (negative effect), at half of the Benjamini-Hochberg nominal p cutoff",
         "ihw_covariate": "absolute distance to the TSS",
+        "p_direct": "DC-TAP's probability that an effect at the pair's distance to the TSS is direct, from a power law fitted to the day's distal elements; 1 - p_direct is indirect",
+        "p_direct_pair": "as p_direct, with the indirect rate scaled by the gene's and the element's trans-call rates (beta-binomial shrinkage), indirect_rate_pair",
     },
     "days": {f"day{day}": day_entry(day) for day in DAYS},
 }

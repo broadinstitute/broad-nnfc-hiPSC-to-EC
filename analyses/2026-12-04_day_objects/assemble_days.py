@@ -32,8 +32,8 @@ import numpy as np
 import pandas as pd
 
 REPO = Path(__file__).resolve().parents[2]
-OUT = REPO / "results" / "2026-11-12_day_objects"
-DESIGN = REPO / "results" / "2026-11-18_guide_design_v3"
+OUT = REPO / "results" / "2026-12-04_day_objects"
+DESIGN = REPO / "results" / "2026-12-04_guide_design_v3"
 EXPECTED = {0: 36, 2: 35, 4: 39}
 CHANNEL_COLUMNS = ("replicate", "day", "chip", "batch", "channel", "sample", "channel_name")
 

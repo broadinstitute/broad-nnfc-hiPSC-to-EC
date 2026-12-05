@@ -1,15 +1,18 @@
 # QC of the day objects
 
 One marimo notebook per day, starting from that day's object in
-`results/2026-11-12_day_objects/days/`. Each notebook:
+`results/2026-12-04_day_objects/days/`. Each notebook:
 
 - keeps the cells `flag_cells.py` marked `pass_qc` that also pass the R QC's
   three limits for that day (`analyses/2026-01-20_load_counts_and_qc`): gene
   UMIs, readout share and ribosomal share (`obs["keep"]`);
 - adds `gene_tss` and `gene_strand` to the genes, from the GENCODE v43 store;
+- removes every cell that shares 3 or more assigned guides with another cell
+  (twin spacers counted once): copies of one cell, clones or one cell read as
+  several barcodes (`MIN_SHARED_GUIDES`);
 - runs the pysceptre tutorial's steps (`analyses/2026-11-17_pysceptre_tutorial`)
   through RNA QC, guide QC, guide assignment, the pairs and the covariates;
-- writes the cells kept to `results/2026-11-23_day_objects_qc/day{N}_pass_qc.h5mu`
+- writes the cells kept to `results/2026-12-04_day_objects_qc/day{N}_pass_qc.h5mu`
   when its "Write the h5mu" button is pressed.
 
 The calibration check, power and discovery are not here: they come later, in

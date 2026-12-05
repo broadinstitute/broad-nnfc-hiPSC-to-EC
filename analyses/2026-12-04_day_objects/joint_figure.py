@@ -23,7 +23,7 @@ from anndata.io import read_elem
 from crispr_analysis_utils import qc
 
 REPO = Path(__file__).resolve().parents[2]
-OUT = REPO / "results" / "2026-11-12_day_objects"
+OUT = REPO / "results" / "2026-12-04_day_objects"
 
 
 def cells(path: Path) -> pd.DataFrame:

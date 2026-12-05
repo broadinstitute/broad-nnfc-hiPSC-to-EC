@@ -9,12 +9,13 @@ rewritten, as `prepare_channels.py` and `assemble_days.py` built them:
   design's gene annotation and element mapping tables.
 
 Each day is copied, patched, read back and checked against the design, and
-only then moved over the original. Run it with the v2 folder to put v2 back.
+only then moved over the original. Run it with another design folder to put
+that design back.
 
 Usage::
 
     pixi run --manifest-path ~/GitHub/crispr-analysis-utils/pyproject.toml -e dev \
-        python patch_design.py --design results/2026-11-18_guide_design_v3 [--days 0 2 4]
+        python patch_design.py --design results/2026-12-04_guide_design_v3 [--days 0 2 4]
 """
 
 from __future__ import annotations
@@ -30,7 +31,7 @@ from anndata.io import read_elem, write_elem
 from crispr_analysis_utils.mudata_builder import guide_var
 
 REPO = Path(__file__).resolve().parents[2]
-DAYS = REPO / "results" / "2026-11-12_day_objects" / "days"
+DAYS = REPO / "results" / "2026-12-04_day_objects" / "days"
 GZIP = {"compression": "gzip"}  # as `prepare_channels.py` wrote the objects
 TABLES = {
     "annotation": Path("annotations") / "guide_gene_annotation.tsv",

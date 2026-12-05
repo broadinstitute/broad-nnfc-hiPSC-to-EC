@@ -22,11 +22,11 @@ app = marimo.App(width="medium", auto_download=["html"])
 @app.cell(hide_code=True)
 def title(mo):
     mo.md(r"""
-    # Day-2 discovery with pysceptre
+    # Day-4 discovery with pysceptre
 
-    Day 2 of the hiPSC-to-endothelial-cell differentiation screen, read out on a
+    Day 4 of the hiPSC-to-endothelial-cell differentiation screen, read out on a
     targeted panel of 292 genes: which elements regulate which genes. It starts
-    from the cells the day-2 QC notebook kept (`analyses/2026-11-23_day_objects_qc`)
+    from the cells the day-4 QC notebook kept (`analyses/2026-12-04_day_objects_qc`)
     and rebuilds the guide calls, the pairs and the covariates exactly as that
     notebook did. Then come the pysceptre tutorial's calibration check, power
     check, discovery, power and long-range steps
@@ -70,7 +70,7 @@ def md_get_data(mo):
     mo.md(r"""
     ## Get the data
 
-    The cells `day2_qc.py` kept and wrote: `pass_qc` and the R QC's three day-2
+    The cells `day4_qc.py` kept and wrote: `pass_qc` and the R QC's three day-4
     limits, with `gene_tss` and `gene_strand` on the genes and the limits in
     `uns["cell_limits"]`.
     """)
@@ -79,7 +79,7 @@ def md_get_data(mo):
 
 @app.cell
 def get_data(mo):
-    data_path = mo.notebook_dir().parents[1] / "results" / "2026-11-23_day_objects_qc" / "day2_pass_qc.h5mu"
+    data_path = mo.notebook_dir().parents[1] / "results" / "2026-12-04_day_objects_qc" / "day4_pass_qc.h5mu"
     mo.md(f"`{data_path}`: {data_path.stat().st_size / 1e9:.2f} GB")
     return (data_path,)
 
@@ -305,7 +305,7 @@ def cells_per_element(assignment, guides, np, pd, plot_cells_per, sparse):
         cap=1000,
         title=f"The median element is tested in {elements['cells'].median():,.0f} cells",
         subtitle=(
-            f"Day 2: cells carrying any guide of each of the {len(elements):,} targeted elements "
+            f"Day 4: cells carrying any guide of each of the {len(elements):,} targeted elements "
             f"({assignment.threshold:.0f}-UMI threshold)"
         ),
     )
@@ -593,7 +593,7 @@ def md_pairwise_qc(mo):
     sides: at least 20 **treated** cells (carrying any of the element's guides) and
     90,000 **control** cells (all the other cells) with a nonzero count. sceptre's
     defaults are 7 and 7. These are day 0's cuts: there the readout genes split at
-    about 100,000 nonzero control cells, and the control cut sat in the gap. Day 2
+    about 100,000 nonzero control cells, and the control cut sat in the gap. Day 4
     has no such gap, as the scatter below shows; we keep the same cuts on every
     day, for consistency. pysceptre's power check applies this itself; discovery expects pairs that
     already pass, so we apply it here, with the same function, to every pair.
@@ -697,7 +697,7 @@ def pairwise_qc_scatter(
                 N_NONZERO_CNTRL,
                 title=f"{_fail:,} pairs fail, "
                 + (f"{_on_control:,} of them on the control cut" if _on_control else "all on the treated cut"),
-                subtitle="Day 2: cells with a nonzero count of the pair's gene; log scales",
+                subtitle="Day 4: cells with a nonzero count of the pair's gene; log scales",
             ),
             mo.md(
                 "One dot per pair. Treated: cells carrying any guide of the pair's element. Control: all the other cells. "
@@ -1423,7 +1423,7 @@ def ihw20_weights_plot(ihw_fits, ihw_strata, plot_ihw_weights):
         _labels,
         xlabel="Distance to the TSS, kb: each stratum's upper edge",
         title=f"Pairs within {_labels[0]} kb get {_weights[0].mean():.1f} times the weight",
-        subtitle=f"Day 2: IHW's weight per stratum of distance to the TSS, {_n} strata; Benjamini-Hochberg's is 1",
+        subtitle=f"Day 4: IHW's weight per stratum of distance to the TSS, {_n} strata; Benjamini-Hochberg's is 1",
     )
     return
 
@@ -1438,7 +1438,7 @@ def ihw5_weights_plot(ihw_fits, ihw_strata, plot_ihw_weights):
         _labels,
         xlabel="Distance to the TSS, kb: each stratum's upper edge",
         title=f"Pairs within {_labels[0]} kb get {_weights[0].mean():.1f} times the weight",
-        subtitle=f"Day 2: IHW's weight per stratum of distance to the TSS, {_n} strata; Benjamini-Hochberg's is 1",
+        subtitle=f"Day 4: IHW's weight per stratum of distance to the TSS, {_n} strata; Benjamini-Hochberg's is 1",
     )
     return
 
@@ -1465,7 +1465,7 @@ def ihw20_pvalues_plot(
         title="Above 0.5 the p-values are flat in every stratum"
         if _tilted == 0
         else f"Above 0.5 the p-values are not flat in {_tilted} of {len(_pvalues)} strata",
-        subtitle=f"Day 2: pairs per p-value bin, {_n} strata of distance to the TSS; dashed, the count if all were null",
+        subtitle=f"Day 4: pairs per p-value bin, {_n} strata of distance to the TSS; dashed, the count if all were null",
     )
     return
 
@@ -1492,7 +1492,7 @@ def ihw5_pvalues_plot(
         title="Above 0.5 the p-values are flat in every stratum"
         if _tilted == 0
         else f"Above 0.5 the p-values are not flat in {_tilted} of {len(_pvalues)} strata",
-        subtitle=f"Day 2: pairs per p-value bin, {_n} strata of distance to the TSS; dashed, the count if all were null",
+        subtitle=f"Day 4: pairs per p-value bin, {_n} strata of distance to the TSS; dashed, the count if all were null",
     )
     return
 
@@ -1506,7 +1506,7 @@ def ihw20_hits_plot(FDR, ihw_strata, plot_hits_by_stratum):
         xlabel="Distance to the TSS, kb: each stratum's upper edge",
         title=f"IHW finds {ihw_strata[_n]['ihw_hits'].sum()} hits, against "
         f"{ihw_strata[_n]['bh_hits'].sum()} with Benjamini-Hochberg",
-        subtitle=f"Day 2: hits at FDR {FDR} per stratum of distance to the TSS, {_n} strata",
+        subtitle=f"Day 4: hits at FDR {FDR} per stratum of distance to the TSS, {_n} strata",
     )
     return
 
@@ -1520,7 +1520,7 @@ def ihw5_hits_plot(FDR, ihw_strata, plot_hits_by_stratum):
         xlabel="Distance to the TSS, kb: each stratum's upper edge",
         title=f"IHW finds {ihw_strata[_n]['ihw_hits'].sum()} hits, against "
         f"{ihw_strata[_n]['bh_hits'].sum()} with Benjamini-Hochberg",
-        subtitle=f"Day 2: hits at FDR {FDR} per stratum of distance to the TSS, {_n} strata",
+        subtitle=f"Day 4: hits at FDR {FDR} per stratum of distance to the TSS, {_n} strata",
     )
     return
 
@@ -1704,7 +1704,7 @@ def pair_classes_plot(
         pair_class_hits,
         tested=pair_class_counts["tested"],
         title=f"{_top.sum() / pair_class_counts['hits'].sum():.0%} of hits are {_top.index[0]} or {_top.index[1]} pairs",
-        subtitle=f"Day 2: hits at FDR {FDR} by pair class, direction of effect and distance to the TSS",
+        subtitle=f"Day 4: hits at FDR {FDR} by pair class, direction of effect and distance to the TSS",
     )
     return
 
@@ -1984,7 +1984,7 @@ def power_curves(
                 reference_label="the DC-TAP-seq paper's 15%",
                 legend_title="Gene expression, mean UMIs per cell",
                 title="Pairs of highly expressed genes are powered at smaller effects",
-                subtitle=f"Day 2: pairs in the correction with {MIN_POWER:.0%} power, by size of negative effect",
+                subtitle=f"Day 4: pairs in the correction with {MIN_POWER:.0%} power, by size of negative effect",
             ),
             mo.md(f"Pairs with {MIN_POWER:.0%} power, by gene mean UMIs per cell and negative effect:"),
             _table.rename_axis("mean UMIs per cell"),
@@ -2112,7 +2112,7 @@ def trans_pairs_qc_scatter(
                 TRANS_N_NONZERO_CNTRL,
                 title=f"{_fail:,} trans pairs fail, "
                 + (f"{_on_control:,} of them on the control cut" if _on_control else "all on the treated cut"),
-                subtitle="Day 2: trans pairs, cells with a nonzero count of the pair's gene; log scales",
+                subtitle="Day 4: trans pairs, cells with a nonzero count of the pair's gene; log scales",
             ),
             mo.md(
                 "One dot per trans pair. Treated: cells carrying any guide of the pair's element. Control: all the "
@@ -2304,7 +2304,7 @@ def long_range_plot(
             plot_links_vs_trans(
                 _counts,
                 title=f"{_share(_near)} of links within 100 kb clear the trans level, {_share(_far)} beyond",
-                subtitle="Day 2, Benjamini-Hochberg: pairs significant with a negative effect, by distance to the TSS",
+                subtitle="Day 4, Benjamini-Hochberg: pairs significant with a negative effect, by distance to the TSS",
             ),
             mo.md(
                 "Two bars per distance bin. Left, the significant cis pairs: in blue those above the trans "
@@ -2437,7 +2437,7 @@ def ihw20_long_range_plot(
     plot_links_vs_trans(
         _counts,
         title=f"{_share(_near)} of links within 100 kb clear the trans level, {_share(_far)} beyond",
-        subtitle=f"Day 2, IHW with {_n} strata: pairs significant with a negative effect, by distance to the TSS",
+        subtitle=f"Day 4, IHW with {_n} strata: pairs significant with a negative effect, by distance to the TSS",
     )
     return
 
@@ -2465,7 +2465,7 @@ def ihw5_long_range_plot(
     plot_links_vs_trans(
         _counts,
         title=f"{_share(_near)} of links within 100 kb clear the trans level, {_share(_far)} beyond",
-        subtitle=f"Day 2, IHW with {_n} strata: pairs significant with a negative effect, by distance to the TSS",
+        subtitle=f"Day 4, IHW with {_n} strata: pairs significant with a negative effect, by distance to the TSS",
     )
     return
 
@@ -2666,7 +2666,7 @@ def save_results(FDR, discovery_ihw, discovery_table, mo, pair_power):
     assert len(_out) == len(discovery_table)
     assert _out["power_15pct"].notna().sum() == discovery_table["in_fdr"].fillna(False).sum()
 
-    _path = mo.notebook_dir().parents[1] / "results" / "2026-11-23_pysceptre" / "day2_discovery_with_power.tsv"
+    _path = mo.notebook_dir().parents[1] / "results" / "2026-12-04_pysceptre" / "day4_discovery_with_power.tsv"
     _out.to_csv(_path, sep="\t", index=False)
     mo.md(f"Wrote {len(_out):,} pairs to `{_path}`")
     return

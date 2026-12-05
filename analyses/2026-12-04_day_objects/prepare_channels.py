@@ -3,7 +3,7 @@
 For each of the 110 channels of the IGVF CRISPR pipeline run:
 
 1. copy its kb RNA and guide counts from the staged run;
-2. build the MuData with `cau mudata-builder`, on the v2 guide tables;
+2. build the MuData with `cau mudata-builder`, on the ``DESIGN`` folder's guide tables;
 3. record the barcode-rank (knee) curve of both modalities over every
    barcode, so the knee figure sees the whole channel;
 4. keep the barcodes with at least ``FLOOR`` gene UMIs, which drops empty
@@ -46,11 +46,11 @@ sys.path.insert(0, str(Path.home() / "GitHub" / "pysceptre" / "src"))
 from compare_all_channels import SAMPLES, channels  # noqa: E402
 
 STAGED = "gs://hgrm-seqera/igvf-crispr-all/per-channel"
-DESIGN = REPO / "results" / "2026-11-18_guide_design_v3"
+DESIGN = REPO / "results" / "2026-12-04_guide_design_v3"
 STORE = Path.home() / "Annotations/HG38/GENCODE/gencode.v43.annotation.parquet"
 PANEL = REPO / "metadata" / "metadata_genes_final.csv"
 GTF_ACCESSION = "IGVFFI9561BASO"
-OUT = REPO / "results" / "2026-11-12_day_objects"
+OUT = REPO / "results" / "2026-12-04_day_objects"
 FLOOR = 100
 THRESHOLD = 20
 KNEE_POINTS = 400
