@@ -19,9 +19,9 @@ TSS_SUFFIX = re.compile(r"_TSS(_\d+)?$")
 GENE_TYPES_IN_LOCI = {"protein_coding", "lncRNA"}
 # symbols in the original files that GENCODE v43 names differently
 ALIASES = {"C5ORF22": "C5orf22", "WAPAL": "WAPL", "C4ORF51": "C4orf51", "KIAA1211": "CRACD",
-           "H2AFV": "H2AZ2", "KIAA0100": "BLTP2", "CCDC151": "ODAD3"}
+           "H2AFV": "H2AZ2", "KIAA0100": "BLTP2", "CCDC151": "ODAD3", "VWA9": "INTS14"}
 # promoter targets the guide library names but no original file gives coordinates for
-TSS_FROM_GENCODE = ["C2CD6", "C4orf51"]
+TSS_FROM_GENCODE = ["C2CD6", "C4orf51", "C5orf22", "INTS14", "TIMM29"]
 
 
 def region(text):
@@ -177,7 +177,7 @@ def tss_targeting(gencode, resolve, library_tss_genes):
     t["intended_target_gene_symbol"] = t.gene
     t["element_id"] = [f"{label(c, s, e)}_{g}" for c, s, e, g in zip(t.chrom, t.start, t.end, t.gene)]
     t["category"] = "tss_targeting"
-    t["in_guide_library"] = t.gene.isin(library_tss_genes)
+    t["in_guide_library"] = t.gene.isin({ALIASES.get(g, g) for g in library_tss_genes} | library_tss_genes)
     return t
 
 
@@ -254,6 +254,11 @@ def main():
     p, unmatched_sets = peaks(library_regions)
     v_el, validated = validated_enhancers(library_regions)
     t = tss_targeting(gencode, resolve, library_tss_genes)
+    norm = lambda s: ALIASES.get(s, s)
+    untargeted = {g for g in library_tss_genes if g not in {"safe_targeting", "negative_control"}}
+    untargeted = sorted(g for g in untargeted if norm(g) not in {norm(x) for x in t.gene})
+    if untargeted:
+        raise SystemExit(f"promoter targets in the guide library with no TSS-targeting element: {untargeted}")
     if not unmatched_sets <= set(validated.HG19):
         raise SystemExit(f"check 3 failed: library regions that are neither a peak nor a validated enhancer: {sorted(unmatched_sets - set(validated.HG19))}")
 

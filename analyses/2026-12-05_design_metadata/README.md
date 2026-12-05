@@ -23,8 +23,8 @@ Outputs go to `results/2026-12-05_design_metadata/`; `metadata/` links to them.
 |---|---|---|
 | `metadata_genes_final.csv` | 296 primer pairs | the target genes; byte-identical to the file of `2025-10-08_create_gene_metadata` (check 2) |
 | `ec_screen_16_loci_2mb_locus.bed`, `…_info.tsv` | 16 | the loci, with the gene renames that file always had |
-| `design_elements.tsv` | 4,371 | 3,939 `peak` (one per peak per day, unmerged), 406 `tss_targeting`, 26 `validated_enhancer` |
-| `positive_control_pairs.tsv` | 323 | design element × target gene, from earlier studies or by design intent |
+| `design_elements.tsv` | 4,374 | 3,939 `peak` (one per peak per day, unmerged), 409 `tss_targeting`, 26 `validated_enhancer` |
+| `positive_control_pairs.tsv` | 325 | design element × target gene, from earlier studies or by design intent |
 | `gene_tss.tsv` | 722 | every gene the design names, plus every protein-coding or lncRNA gene whose TSS is inside a locus |
 | `intermediates/primer_matches.csv` | | every transcript an inner primer occurs in (identical to the old intermediate) |
 
@@ -58,8 +58,8 @@ its v44 IDs with version, so strip the version to join.
 - **TSS-targeting**: `240914_promoters_hg38_filtered.bed` (386, as given, no dedupe), the HAND1/
   KDR/CDH5/PRKD1 windows of `hand_kdr_cdh5_prkd1_promoters.bed` (hg38), the 3 `_TSS` rows of
   `sox2_hey2_dll4_promoter_regions_from_old_file.bed` (lifted), Evvie's 11 TSS points as
-  point-251 to point+250 (lifted), and C2CD6 and C4orf51, which the library targets but no
-  original gives coordinates for: 500 bp around the MANE TSS (5'-most basic if no MANE), TSS
+  point-251 to point+250 (lifted), and C2CD6, C4orf51, C5orf22, INTS14 and TIMM29, which the library
+  targets but no original gives coordinates for: 500 bp around the MANE TSS (5'-most basic if no MANE), TSS
   250 bp from the 5' edge.
 - **Validated enhancers**: the `HG38` column of `validate_pairs_from_previous_studies.tsv`.
 - Symbols that GENCODE v43 renamed are mapped in `ALIASES` in `build_elements.py`.
@@ -73,8 +73,10 @@ The builds stop unless these hold:
 3. 3,788 peak intervals match a library region after liftOver and the 1 bp shift, 122 match
    none, and the 24 library regions that are no peak are all validated enhancers;
 5. liftOver of the validated pairs' `HG19` column gives their `HG38` column, 26 of 26;
-6. every pair names a design element and a read-out gene;
-7. every gene symbol names exactly one GENCODE v43 gene.
+6. every pair names a design element and a read-out gene, and every promoter target in the guide
+   library (`<GENE>_TSS_N`) has a TSS-targeting element;
+7. every gene symbol names exactly one GENCODE v43 gene (target genes named differently in v43 and
+   v44 are reported: none).
 
 Check 4 and the v3 half of check 6 compared the outputs with the hand-made files, once, before
 those were archived (`verify_against_hand_made.py <hand-made dir> <v3 results dir>`):
@@ -84,7 +86,8 @@ those were archived (`verify_against_hand_made.py <hand-made dir> <v3 results di
   every other difference is one of: a guide-based edit (`_EM` widenings of TAF3, BMPR1A, SLC24A1,
   NUFIP2, PSMB3, CDH5, HAND1; widened WAPL, MED1, SMAD1; added `_2` windows of LARP1, IGFBP1,
   CBLL1; the `_FIXED` CTNND1, VKORC1, PYCARD), a merge (SMARCA4, CNOT8, CCM2, DROSHA with C5orf22),
-  a hand-added promoter now built from GENCODE (CATSPERT is C2CD6, C4ORF51), or the HAND1 end
+  a promoter built here from GENCODE (C2CD6, C4orf51; C5orf22 and INTS14, which the hand-made list
+  covered by widening DROSHA's and SLC24A1's windows; TIMM29, which it lacked), or the HAND1 end
   typo (`15447851`) in the old file;
 - 32 of 37 study pairs are in v3's `positive_control_genes_v2.tsv`; v3 has the other four on
   guide-edited windows (CTNND1, VKORC1, PYCARD; HAND1 extended to 154576419), and the fifth is
