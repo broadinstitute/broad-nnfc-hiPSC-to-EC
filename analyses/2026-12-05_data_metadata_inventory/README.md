@@ -19,3 +19,12 @@ Writes `results/2026-12-05_data_metadata_inventory/inventory.tsv`, one row per e
 | `refs_by_name` | code that mentions the bare file name (catches paths built in code, but over-matches generic names like `features.tsv.gz`) |
 
 `.DS_Store` files are skipped. Hidden folders such as `.pixi` aren't searched for references.
+
+## Cleanup
+
+`cleanup.py` (run once on 2026-12-05, after `2026-12-05_design_metadata` passed its checks)
+moved 92 files to `~/GitHub/broad-nnfc-hiPSC-to-EC_archive/2026-12-05/`, keeping their paths and
+listing each with its md5 and reason in `MANIFEST.tsv`: the hand-made legacy files, duplicates,
+superseded outputs, `.bak` copies and the sample-sheet variants. It wrote `metadata/sample_sheet.tsv`,
+made the links in `metadata/` relative, and deleted only `.DS_Store` files and one broken link.
+Delete the archive once you no longer need it.

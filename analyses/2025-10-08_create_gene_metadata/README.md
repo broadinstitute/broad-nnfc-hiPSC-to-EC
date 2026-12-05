@@ -62,3 +62,5 @@ Columns:
 
 [ec_screen_16_loci_2mb_info_final.tsv](../../metadata/ec_screen_16_loci_2mb_info_final.tsv)
 [ec_screen_16_loci_2mb_locus_final.bed](../../metadata/ec_screen_16_loci_2mb_locus_final.bed)
+
+> **2026-12-05:** Replaced by `2026-12-05_design_metadata`, whose `build_genes.py` reproduces `metadata_genes_final.csv` byte for byte; `metadata/metadata_genes_final.csv` now links there. Its inputs moved to `metadata/legacy/`.
