@@ -23,7 +23,7 @@ Outputs go to `results/2026-12-05_design_metadata/`; `metadata/` links to them.
 |---|---|---|
 | `metadata_genes_final.csv` | 296 primer pairs | the target genes; byte-identical to the file of `2025-10-08_create_gene_metadata` (check 2) |
 | `ec_screen_16_loci_2mb_locus.bed`, `…_info.tsv` | 16 | the loci, with the gene renames that file always had |
-| `design_elements.tsv` | 4,374 | 3,939 `peak` (one per peak per day, unmerged), 409 `tss_targeting`, 26 `validated_enhancer` |
+| `design_elements.tsv` | 4,374 | by `design_role`: 3,939 `peak` (one per peak per day, unmerged), 409 `tss_targeting`, 26 `validated_enhancer` |
 | `positive_control_pairs.tsv` | 325 | design element × target gene, from earlier studies or by design intent |
 | `gene_tss.tsv` | 722 | every gene the design names, plus every protein-coding or lncRNA gene whose TSS is inside a locus |
 | `intermediates/primer_matches.csv` | | every transcript an inner primer occurs in (identical to the old intermediate) |

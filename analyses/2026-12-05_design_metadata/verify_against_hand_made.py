@@ -22,7 +22,7 @@ def windows(df):
 def main(hand: Path, v3: Path) -> int:
     e = pd.read_csv(OUT / "design_elements.tsv", sep="\t")
     pairs = pd.read_csv(OUT / "positive_control_pairs.tsv", sep="\t")
-    t = e[e.category == "tss_targeting"]
+    t = e[e.design_role == "tss_targeting"]
     failed = False
 
     # check 4a: our liftOver reproduces the hand-lifted hg19 sources exactly

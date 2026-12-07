@@ -96,7 +96,7 @@ def peaks(library_regions):
         rows.append(bed.assign(day=day, source_file=f"{stem}.300bp.regions.hg38.bed"))
     p = pd.concat(rows, ignore_index=True)
     p["element_id"] = [f"{label(c, s, e)}_{d}" for c, s, e, d in zip(p.chrom, p.start, p.end, p.day)]
-    p["category"], p["coordinates_from"] = "peak", "hg38"
+    p["design_role"], p["coordinates_from"] = "peak", "hg38"
 
     # check 3: the guide tool took the peaks in hg19; lifted back, a guide set is its peak shifted by 1 bp
     sets = pd.DataFrame([region(s) for s in sorted(library_regions)], columns=["chrom", "start", "end"])
@@ -123,7 +123,7 @@ def validated_enhancers(library_regions):
     lifted_labels = {label(c, s, e) for c, s, e in zip(lifted.chrom, lifted.start, lifted.end)}
     if len(lost) or lifted_labels != set(v.HG38) or len(v) != 26:
         raise SystemExit("check 5 failed: liftOver of the HG19 column does not give the HG38 column for all 26 rows")
-    e = v38.assign(element_id=v.HG38.values, category="validated_enhancer", coordinates_from="hg19_liftover",
+    e = v38.assign(element_id=v.HG38.values, design_role="validated_enhancer", coordinates_from="hg19_liftover",
                    in_guide_library=v.HG19.isin(library_regions).values,
                    source_file="validate_pairs_from_previous_studies.tsv")
     return e.drop_duplicates("element_id"), v
@@ -176,7 +176,7 @@ def tss_targeting(gencode, resolve, library_tss_genes):
     t["intended_gene_id"] = t.gene.map(resolve)
     t["intended_gene_symbol"] = t.gene
     t["element_id"] = [f"{label(c, s, e)}_{g}" for c, s, e, g in zip(t.chrom, t.start, t.end, t.gene)]
-    t["category"] = "tss_targeting"
+    t["design_role"] = "tss_targeting"
     t["in_guide_library"] = t.gene.isin({ALIASES.get(g, g) for g in library_tss_genes} | library_tss_genes)
     return t
 
@@ -262,7 +262,7 @@ def main():
     if not unmatched_sets <= set(validated.HG19):
         raise SystemExit(f"check 3 failed: library regions that are neither a peak nor a validated enhancer: {sorted(unmatched_sets - set(validated.HG19))}")
 
-    cols = ["chrom", "start", "end", "element_id", "category", "day", "intended_gene_id", "intended_gene_symbol",
+    cols = ["chrom", "start", "end", "element_id", "design_role", "day", "intended_gene_id", "intended_gene_symbol",
             "coordinates_from", "in_guide_library", "source_file"]
     elements = pd.concat([p, v_el, t], ignore_index=True).reindex(columns=cols)
     if elements.element_id.duplicated().any():
@@ -287,7 +287,7 @@ def main():
     elements.to_csv(OUT / "design_elements.tsv", sep="\t", index=False)
     pairs.to_csv(OUT / "positive_control_pairs.tsv", sep="\t", index=False)
     tss.to_csv(OUT / "gene_tss.tsv", sep="\t", index=False)
-    print(elements.category.value_counts().to_string())
+    print(elements.design_role.value_counts().to_string())
     print(f"in the guide library: {elements.in_guide_library.sum()} of {len(elements)}")
     print(f"positive control pairs: {len(pairs)} ({pairs.source.value_counts().to_dict()})")
     print(f"gene TSS table: {len(tss)} genes, {tss.locus.notna().sum()} inside a locus, lab choice {tss.lab_choice.value_counts().to_dict()}")

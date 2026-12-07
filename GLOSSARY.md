@@ -54,6 +54,14 @@ _Avoid_: promoter, promoter element
 The gene a TSS-targeting element was designed to knock down.
 _Avoid_: promoter gene, target gene (that's the readout)
 
+**Validated enhancer**:
+A design element that earlier studies showed to regulate a gene, added to the design as a positive control.
+_Avoid_: validated element, known enhancer
+
+**Design role**:
+Why a design element is in the design: a peak, a TSS-targeting element or a validated enhancer.
+_Avoid_: category, element type (those suggest the genomic class)
+
 **Genomic class**:
 What an element overlaps in the gene annotation, decided in priority order: protein-coding before lncRNA, then promoter, exon, intron, otherwise intergenic.
 _Avoid_: category, element type
