@@ -11,6 +11,7 @@ design elements record intent only, and nothing here depends on where guides map
 pixi install
 pixi run python build_genes.py      # ~1 min: primer matching against GENCODE v44 transcripts
 pixi run python build_elements.py   # ~1 min: needs build_genes.py's outputs
+pixi run marimo edit genes.py        # or `pixi run python genes.py`: ~15 s, GENCODE v43, writes target_genes.tsv
 ```
 
 Both start by checking every original against `legacy.md5` and every reference file
@@ -22,6 +23,7 @@ Outputs go to `results/2026-12-05_design_metadata/`; `metadata/` links to them.
 | file | rows | what |
 |---|---|---|
 | `metadata_genes_final.csv` | 296 primer pairs | the target genes; byte-identical to the file of `2025-10-08_create_gene_metadata` (check 2) |
+| `target_genes.tsv` | 296 primer pairs | the target genes in GENCODE v43, by `genes.py`: readout role, index gene, other genes a pair also hits; to replace `metadata_genes_final.csv` once accepted |
 | `ec_screen_16_loci_2mb_locus.bed`, `…_info.tsv` | 16 | the loci, with the gene renames that file always had |
 | `design_elements.tsv` | 4,374 | by `design_role`: 3,939 `peak` (one per peak per day, unmerged), 409 `tss_targeting`, 26 `validated_enhancer` |
 | `positive_control_pairs.tsv` | 325 | design element × target gene, from earlier studies or by design intent |

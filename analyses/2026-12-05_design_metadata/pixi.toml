@@ -7,3 +7,5 @@ platforms = ["osx-arm64", "linux-64"]
 python = "3.13.*"
 pandas = "2.3.*"
 ucsc-liftover = "*"
+marimo = ">=0.26.1,<0.27"
+grep = ">=3.12,<4"

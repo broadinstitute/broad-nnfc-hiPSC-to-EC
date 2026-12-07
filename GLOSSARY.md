@@ -19,8 +19,16 @@ A file received as the record of how the experiment was designed, kept exactly a
 _Avoid_: raw file, legacy file (for anything edited)
 
 **Locus**:
-One of the 16 windows of 2 Mb around a gene chosen first; everything else in the design was picked inside them.
+One of the 16 windows of 2 Mb around an index gene; everything else in the design was picked inside them. A locus can be widened to hold its design elements (TBX3's is wider than 2 Mb).
 _Avoid_: region, window
+
+**Index gene**:
+The gene a locus was chosen around; each locus has exactly one. A gene is an index gene by the design's choice, whatever its position or later renames.
+_Avoid_: central gene, locus gene
+
+**Readout locus gene**:
+A target gene listed in a locus by the design, read out for that locus. The index gene is one of them. Belonging to a locus is a fact of the design, not of where the gene's TSS falls.
+_Avoid_: locus gene (alone), central gene, gene in locus
 
 **Candidate region**:
 A region inside a locus, chosen for one day by its E2G evidence (significant, relaxed, or a sample of a quantile bin), from which peaks were cut.
@@ -69,6 +77,10 @@ _Avoid_: category, element type
 **Target gene**:
 A gene read out by a TAP-seq primer pair.
 _Avoid_: readout gene, primer gene
+
+**Readout role**:
+Why a target gene is in the panel, exactly one per gene: a readout locus gene, a positive control (added because earlier studies paired it with an element), a housekeeping gene, or a marker of day 0, 2 or 4. A positive-control role is not the same as being in a positive control pair.
+_Avoid_: gene type, gene category
 
 **Positive control pair**:
 A design element and a target gene that earlier studies showed, or the design intends, to be a regulatory pair: a validated enhancer with its gene, or a TSS-targeting element with its intended gene when that gene is read out. A design element or target gene that belongs to one is *in a positive control pair*.

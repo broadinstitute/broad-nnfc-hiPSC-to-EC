@@ -15,6 +15,7 @@ HOME = Path.home()
 CHAIN = HOME / "Annotations/HG19/hg19ToHg38.over.chain.gz"
 GTF_V43 = HOME / "Annotations/HG38/GENCODE/gencode.v43.primary_assembly.annotation.gtf.gz"
 TRANSCRIPTS_V44 = HOME / "Annotations/HG38/GENCODE/gencode.v44.transcripts.fa.bgz"
+TRANSCRIPTS_V43 = HOME / "Annotations/HG38/GENCODE/gencode.v43.transcripts.fa.gz"
 LAB_TSS = HOME / "Annotations/HG38/GENCODE/gencode.v43.protein_coding.TSS1bp.bed6"
 
 
