@@ -81,7 +81,7 @@ def tss_window(tss, strand):
 # --- design elements ---------------------------------------------------------------------
 
 def library():
-    lib = pd.read_csv(LEGACY / "240918_EC_TAPseq_CRISPR.full.tsv", sep="\t", usecols=["guideSet", "subpool"], dtype=str)
+    lib = pd.read_csv(LEGACY / "guides" / "240918_EC_TAPseq_CRISPR.full.tsv", sep="\t", usecols=["guideSet", "subpool"], dtype=str)
     sets = set(lib["guideSet"].dropna())
     regions = {s for s in sets if REGION.match(s)}
     tss_genes = {TSS_SUFFIX.sub("", s) for s in sets if TSS_SUFFIX.search(s)}
@@ -91,7 +91,7 @@ def library():
 def peaks(library_regions):
     rows = []
     for stem, day in DAYS.items():
-        bed = pd.read_csv(LEGACY / f"{stem}.300bp.regions.hg38.bed", sep="\t", header=None, usecols=[0, 1, 2],
+        bed = pd.read_csv(LEGACY / "guides" / f"{stem}.300bp.regions.hg38.bed", sep="\t", header=None, usecols=[0, 1, 2],
                           names=["chrom", "start", "end"])
         rows.append(bed.assign(day=day, source_file=f"{stem}.300bp.regions.hg38.bed"))
     p = pd.concat(rows, ignore_index=True)
@@ -116,7 +116,7 @@ def peaks(library_regions):
 
 
 def validated_enhancers(library_regions):
-    v = pd.read_csv(LEGACY / "validate_pairs_from_previous_studies.tsv", sep="\t")
+    v = pd.read_csv(LEGACY / "guides" / "validate_pairs_from_previous_studies.tsv", sep="\t")
     v38 = pd.DataFrame([region(r) for r in v.HG38], columns=["chrom", "start", "end"])
     v19 = pd.DataFrame([region(r) for r in v.HG19], columns=["chrom", "start", "end"]).assign(name=v.HG38.values)
     lifted, lost = lift_hg19_to_hg38(v19)
@@ -131,19 +131,19 @@ def validated_enhancers(library_regions):
 
 def tss_targeting(gencode, resolve, library_tss_genes):
     parts = []
-    p = pd.read_csv(LEGACY / "240914_promoters_hg38_filtered.bed", sep="\t", header=None,
+    p = pd.read_csv(LEGACY / "guides" / "240914_promoters_hg38_filtered.bed", sep="\t", header=None,
                     names=["chrom", "start", "end", "name", "score", "strand"])
     parts.append(p.assign(gene=p.name.str.replace(TSS_SUFFIX, "", regex=True), coordinates_from="hg38",
                           source_file="240914_promoters_hg38_filtered.bed"))
 
-    gw = pd.read_csv(LEGACY / "hand_kdr_cdh5_prkd1_promoters.bed", sep="\t", header=None,
+    gw = pd.read_csv(LEGACY / "guides" / "hand_kdr_cdh5_prkd1_promoters.bed", sep="\t", header=None,
                      names=["chrom", "start", "end", "name", "score", "strand"])
     four = gw[gw.name.isin(["HAND1", "KDR", "CDH5", "PRKD1"])]
     if len(four) != 4:
         raise SystemExit(f"expected one window each for HAND1, KDR, CDH5, PRKD1, found {len(four)}")
     parts.append(four.assign(gene=four.name, coordinates_from="hg38", source_file="hand_kdr_cdh5_prkd1_promoters.bed"))
 
-    old = pd.read_csv(LEGACY / "sox2_hey2_dll4_promoter_regions_from_old_file.bed", sep="\t", header=None,
+    old = pd.read_csv(LEGACY / "guides" / "sox2_hey2_dll4_promoter_regions_from_old_file.bed", sep="\t", header=None,
                       names=["chrom", "start", "end", "name"])
     old = old[old.name.str.endswith("_TSS")]
     lifted, lost = lift_hg19_to_hg38(old)
@@ -152,7 +152,7 @@ def tss_targeting(gencode, resolve, library_tss_genes):
     parts.append(lifted.assign(gene=lifted.name.str.replace(TSS_SUFFIX, "", regex=True), coordinates_from="hg19_liftover",
                                source_file="sox2_hey2_dll4_promoter_regions_from_old_file.bed"))
 
-    design = pd.read_csv(LEGACY / "positive_control_pairs_sceptre_results_evvie_design.tsv", sep="\t")
+    design = pd.read_csv(LEGACY / "guides" / "positive_control_pairs_sceptre_results_evvie_design.tsv", sep="\t")
     points = design[design.gRNA_type == "TSS"][["grna_target", "old_name"]].drop_duplicates()
     pos = points.grna_target.str.extract(r"^(chr\w+):(\d+)$")
     hg19 = pd.DataFrame({"chrom": pos[0], "start": pos[1].astype(int) - 251, "end": pos[1].astype(int) + 250,
@@ -187,7 +187,7 @@ def positive_control_pairs(elements, validated, tss, target_ids, resolve):
     pairs = []
     for el, sym, src in zip(validated.HG38, validated.Response_ID, validated.Source):
         pairs.append((el, sym, src))
-    evvie = pd.read_csv(LEGACY / "positive_control_pairs_sceptre_results_evvie.tsv", sep="\t")
+    evvie = pd.read_csv(LEGACY / "guides" / "positive_control_pairs_sceptre_results_evvie.tsv", sep="\t")
     by_point = dict(zip(tss.evvie_point.dropna(), tss.loc[tss.evvie_point.notna(), "element_id"]))
     hg19_to_hg38 = dict(zip(validated.HG19, validated.HG38))
     for target, sym in zip(evvie.grna_target, evvie.response_id):

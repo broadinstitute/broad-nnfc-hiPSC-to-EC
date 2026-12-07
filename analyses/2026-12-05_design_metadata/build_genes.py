@@ -85,9 +85,9 @@ def main():
     check_inputs()
     (OUT / "intermediates").mkdir(parents=True, exist_ok=True)
     matches_csv = OUT / "intermediates" / "primer_matches.csv"
-    primer_matches(LEGACY / "metadata_genes_raw.csv", TRANSCRIPTS_V44, matches_csv)
+    primer_matches(LEGACY / "genes" / "metadata_genes_raw.csv", TRANSCRIPTS_V44, matches_csv)
 
-    raw = pd.read_csv(LEGACY / "metadata_genes_raw.csv")
+    raw = pd.read_csv(LEGACY / "genes" / "metadata_genes_raw.csv")
     matches = pd.read_csv(matches_csv)
     symbol_to_id = {r["gene_symbol"]: r["gene_id"] for _, r in matches.iterrows()}
     # primers whose transcripts never carry the intended symbol: rename to the symbol they do hit
@@ -118,7 +118,7 @@ def main():
             if not locus_of.get(g, [False])[0]:
                 locus_of[g] = (False, central)
 
-    extra = pd.read_csv(LEGACY / "all_genes_for_primer_design_w_tpm_legacy.tsv", sep="\t")
+    extra = pd.read_csv(LEGACY / "genes" / "all_genes_for_primer_design_w_tpm_legacy.tsv", sep="\t")
     extra["updated_gene_name"] = extra["gene_name"].replace(rename)
     for kind in set(extra["type"]):
         extra[kind.replace(" ", "_").lower()] = extra["type"].apply(lambda x: kind in x)
