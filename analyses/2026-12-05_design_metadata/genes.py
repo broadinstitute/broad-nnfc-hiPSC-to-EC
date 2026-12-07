@@ -31,14 +31,15 @@ def import_marimo():
 
 @app.cell
 def imports():
-    import subprocess
-    import tempfile
+    import gzip
+
+    import ahocorasick
 
     import pandas as pd
 
     from common import LEGACY, OUT, TRANSCRIPTS_V43, check_inputs
 
-    return LEGACY, OUT, TRANSCRIPTS_V43, check_inputs, pd, subprocess, tempfile
+    return LEGACY, OUT, TRANSCRIPTS_V43, ahocorasick, check_inputs, gzip, pd
 
 
 @app.cell
@@ -56,30 +57,38 @@ def search_md(mo):
     mo.md(r"""
     ## 1. Primer pairs to v43 genes
 
-    One `grep -F` pass over the unwrapped v43 transcripts keeps every transcript that carries an
-    inner primer (seconds); a primer pair hits a gene when one of its transcripts carries both primers.
+    One pass over the v43 transcripts finds every inner primer at once (an Aho-Corasick automaton);
+    a primer pair hits a gene when one of its transcripts carries both primers.
     """)
     return
 
 
 @app.cell
-def search(TRANSCRIPTS_V43, pd, raw, subprocess, tempfile):
-    with tempfile.NamedTemporaryFile("w", suffix=".txt") as _patterns:
-        _patterns.write("\n".join(raw["inner_primer"]) + "\n")
-        _patterns.flush()
-        _unwrap = r"""/^>/{if(s)print h"\t"s; h=substr($0,2); s=""; next}{s=s $0}END{print h"\t"s}"""
-        # GNU grep from the pixi env: macOS grep takes minutes on 296 patterns, GNU grep seconds
-        _out = subprocess.run(
-            f"gzip -dc '{TRANSCRIPTS_V43}' | awk '{_unwrap}' | grep -F -f '{_patterns.name}'",
-            shell=True, capture_output=True, text=True, check=True,
-        ).stdout
+def search(TRANSCRIPTS_V43, ahocorasick, gzip, pd, raw):
+    _outer_of = dict(zip(raw["inner_primer"], raw["outer_primer"]))
+    _automaton = ahocorasick.Automaton()
+    for _inner in _outer_of:
+        _automaton.add_word(_inner, _inner)
+    _automaton.make_automaton()
+
+    def _transcripts(path):
+        header, seq = None, []
+        with gzip.open(path, "rt") as f:
+            for line in f:
+                if line.startswith(">"):
+                    if header:
+                        yield header, "".join(seq)
+                    header, seq = line[1:].rstrip(), []
+                else:
+                    seq.append(line.rstrip())
+        yield header, "".join(seq)
+
     _rows = []
-    for _line in _out.splitlines():
-        _header, _seq = _line.split("\t")
+    for _header, _seq in _transcripts(TRANSCRIPTS_V43):
         _f = _header.split("|")  # transcript_id|gene_id|OTTHUMG|OTTHUMT|transcript_name|gene_name|length|biotype|
-        for _p in raw.itertuples():
-            if _p.inner_primer in _seq and _p.outer_primer in _seq:
-                _rows.append({"inner_primer": _p.inner_primer, "gene_id": _f[1].split(".")[0],
+        for _inner in {m for _, m in _automaton.iter(_seq)}:
+            if _outer_of[_inner] in _seq:
+                _rows.append({"inner_primer": _inner, "gene_id": _f[1].split(".")[0],
                               "gene_symbol": _f[5], "gene_type": _f[7], "transcript_id": _f[0]})
     hits = pd.DataFrame(_rows)
     hit_genes = hits.drop_duplicates(["inner_primer", "gene_id"])

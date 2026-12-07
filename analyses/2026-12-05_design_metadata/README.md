@@ -11,7 +11,7 @@ design elements record intent only, and nothing here depends on where guides map
 pixi install
 pixi run python build_genes.py      # ~1 min: primer matching against GENCODE v44 transcripts
 pixi run python build_elements.py   # ~1 min: needs build_genes.py's outputs
-pixi run marimo edit genes.py        # or `pixi run python genes.py`: ~15 s, GENCODE v43, writes target_genes.tsv
+pixi run marimo edit genes.py        # or `pixi run python genes.py`: ~7 s, GENCODE v43, writes target_genes.tsv
 ```
 
 Both start by checking every original against `legacy.md5` and every reference file
