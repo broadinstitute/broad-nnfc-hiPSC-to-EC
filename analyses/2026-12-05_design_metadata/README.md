@@ -46,7 +46,7 @@ pair are joined with `;`.
 
 `metadata_genes_final.csv` keeps its old `is_in_positive_control_pair` (27 genes), which means
 "listed as a positive control in the 2024 design". It is frozen so its readers stay reproducible
-and is not recomputed from `positive_control_pairs.tsv`, which pairs 246 genes because it also
+and is not recomputed from `positive_control_pairs.tsv`, which pairs 248 genes because it also
 counts TSS-targeting elements with their intended gene. For the full set, use the pairs file.
 
 `gene_tss.tsv`: one 1 bp TSS each for the MANE Select transcript and for the 5'-most basic
@@ -69,7 +69,8 @@ its v44 IDs with version, so strip the version to join.
   point-251 to point+250 (lifted), and C2CD6, C4orf51, C5orf22, INTS14 and TIMM29, which the library
   targets but no original gives coordinates for: 500 bp around the MANE TSS (5'-most basic if no MANE), TSS
   250 bp from the 5' edge.
-- **Validated enhancers**: the `HG38` column of `validate_pairs_from_previous_studies.tsv`.
+- **Validated enhancers**: the `HG38` column of `validate_pairs_from_previous_studies.tsv`. It is
+  itself a liftOver of the `HG19` column (check 5), hence `coordinates_from` = `hg19_liftover`.
 - Symbols that GENCODE v43 renamed are mapped in `ALIASES` in `build_elements.py`.
 
 ## Checks
