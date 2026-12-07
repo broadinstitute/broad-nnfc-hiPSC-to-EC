@@ -173,8 +173,8 @@ def tss_targeting(gencode, resolve, library_tss_genes):
     parts.append(pd.DataFrame(rows))
 
     t = pd.concat(parts, ignore_index=True)
-    t["intended_target_gene_id"] = t.gene.map(resolve)
-    t["intended_target_gene_symbol"] = t.gene
+    t["intended_gene_id"] = t.gene.map(resolve)
+    t["intended_gene_symbol"] = t.gene
     t["element_id"] = [f"{label(c, s, e)}_{g}" for c, s, e, g in zip(t.chrom, t.start, t.end, t.gene)]
     t["category"] = "tss_targeting"
     t["in_guide_library"] = t.gene.isin({ALIASES.get(g, g) for g in library_tss_genes} | library_tss_genes)
@@ -195,7 +195,7 @@ def positive_control_pairs(elements, validated, tss, target_ids, resolve):
         if element is None:
             raise SystemExit(f"check 6 failed: Evvie's {target} ({sym}) matches no design element")
         pairs.append((element, sym, "WTC11_random_DCTAP_screen"))
-    for el, sym, gid in zip(tss.element_id, tss.intended_target_gene_symbol, tss.intended_target_gene_id):
+    for el, sym, gid in zip(tss.element_id, tss.intended_gene_symbol, tss.intended_gene_id):
         if gid in target_ids:
             pairs.append((el, sym, "tss_targeting"))
     df = pd.DataFrame(pairs, columns=["element_id", "intended_target_gene_symbol", "source"])
@@ -262,7 +262,7 @@ def main():
     if not unmatched_sets <= set(validated.HG19):
         raise SystemExit(f"check 3 failed: library regions that are neither a peak nor a validated enhancer: {sorted(unmatched_sets - set(validated.HG19))}")
 
-    cols = ["chrom", "start", "end", "element_id", "category", "day", "intended_target_gene_id", "intended_target_gene_symbol",
+    cols = ["chrom", "start", "end", "element_id", "category", "day", "intended_gene_id", "intended_gene_symbol",
             "coordinates_from", "in_guide_library", "source_file"]
     elements = pd.concat([p, v_el, t], ignore_index=True).reindex(columns=cols)
     if elements.element_id.duplicated().any():
@@ -273,7 +273,7 @@ def main():
     for c in ["start", "end"]:
         elements[c] = elements[c].astype(int)
 
-    design_ids = target_ids | set(t.intended_target_gene_id) | set(pairs.intended_target_gene_id)
+    design_ids = target_ids | set(t.intended_gene_id) | set(pairs.intended_target_gene_id)
     tss = gene_tss(gencode, design_ids, target_ids, loci)
     missing = target_ids - set(tss.gene_id)
     if missing:

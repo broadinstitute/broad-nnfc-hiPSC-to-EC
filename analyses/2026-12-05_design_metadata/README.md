@@ -32,6 +32,9 @@ Outputs go to `results/2026-12-05_design_metadata/`; `metadata/` links to them.
 `chr:start+1-end`, so pasting it into a genome browser shows exactly the BED window, with
 `_dayN` on peaks and `_GENE` on TSS-targeting elements. `coordinates_from` is `hg38`
 (as given), `hg19_liftover` (UCSC liftOver, hg19ToHg38 chain) or `gencode_v43_tss`.
+`intended_gene_id` / `intended_gene_symbol` name the gene a TSS-targeting element was designed
+to knock down, and are empty on other rows. They are not the read-out gene, which the genes and
+pairs files call `intended_target_gene_*`.
 `in_guide_library` says whether the guide library has a guide set for the element: for peaks
 and validated enhancers a region that lifts onto it, for TSS-targeting elements a
 `<GENE>_TSS_N` set. It uses library labels, never guide alignments.
