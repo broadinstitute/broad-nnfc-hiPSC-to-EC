@@ -36,3 +36,5 @@ Rscript -e 'rmarkdown::render(
   ),
   output_dir = "results/2026-01-20_load_counts_and_qc/day4_ribo6_tumi25_umi1000"
 )'
+
+> **2026-12-05:** History: the sample sheets it reads (`metadata_sample_full*.tsv`, `metadata_sample_endothelial*.tsv`) moved to `~/GitHub/broad-nnfc-hiPSC-to-EC_archive/2026-12-05/` (MANIFEST.tsv lists each file). The one sample sheet is now `metadata/sample_sheet.tsv` (`metadata_sample_full.fixed.tsv` with its first column named `sample_id`).
