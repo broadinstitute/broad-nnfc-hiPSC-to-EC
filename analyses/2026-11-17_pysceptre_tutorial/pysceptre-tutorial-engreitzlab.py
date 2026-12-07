@@ -73,7 +73,7 @@ def imports(mo):
 def settings(mo):
     # Cells to analyse, a random sample so a training run finishes in minutes.
     # None analyses every cell; only then do the numbers match the full screen.
-    N_CELLS = 50_000
+    N_CELLS = None
     SAMPLE_SEED = 0
 
     mo.md(
