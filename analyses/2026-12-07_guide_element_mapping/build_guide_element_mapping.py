@@ -840,6 +840,13 @@ def outputs(
 
     _n_elements = write_bed(elements_bed, _elements_out, _elements_out.element_id,
                             _elements_out.design_role.map(ROLE_COLOUR))
+    # the same elements as a table, for what reads them by role or intended gene (the IGVF guide metadata)
+    elements_tsv = GUIDES_OUT / "elements.tsv"
+    (_elements_out.fillna({"design_element_ids": "", "is_in_positive_control_pair": False})
+     .sort_values(["chrom", "start", "element_id"])
+     [["chrom", "start", "end", "element_id", "design_role", "change", "design_element_ids", "day",
+       "intended_gene_id", "intended_gene_symbol", "is_in_positive_control_pair", "in_guide_library"]]
+     .to_csv(elements_tsv, sep="\t", index=False))
     _n_sites = write_bed(
         sites_bed, reviewed_sites,
         reviewed_sites.guide_id + reviewed_sites.site_evidence.map({"exact": "", "near_match": " near-match"}),
@@ -849,7 +856,8 @@ def outputs(
 
     mo.md(f"""
     `{elements_bed.relative_to(OUT.parents[1])}`: **{_n_elements:,} elements**
-    {elements.change.value_counts().to_dict()}, by role {elements.design_role.value_counts().to_dict()}.
+    {elements.change.value_counts().to_dict()}, by role {elements.design_role.value_counts().to_dict()};
+    the same as a table in `{elements_tsv.name}`.
 
     `{sites_bed.relative_to(OUT.parents[1])}`: **{_n_sites:,} sites** of
     {reviewed_sites.guide_id.nunique():,} guides, {(reviewed_sites.site_evidence == "near_match").sum()} of them

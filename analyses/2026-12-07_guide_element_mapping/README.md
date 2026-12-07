@@ -58,6 +58,8 @@ tier, `safe_targeting` or `non_targeting`.
 - element: `element_id`, `element_ids`, `element_category`, `target_class`
 
 `guides/elements.bed`: the elements after the review, coloured by design role.
+`guides/elements.tsv`: the same elements as a table, with `design_role`, `change`, `design_element_ids`
+and `intended_gene_id`; what `2026-12-07_igvf_guide_metadata` reads.
 `guides/guide_sites.bed`: every reviewed site, coloured by guide tier, near-matches in their own colour.
 `igv/review.xml` opens both of those with the loci, the review cases and the three ATAC tracks.
 
