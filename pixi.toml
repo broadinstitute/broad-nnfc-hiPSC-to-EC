@@ -16,7 +16,7 @@ ucsc-liftover = "*"
 # The notebooks' PEP 723 headers pin the same versions: change them together.
 [pypi-dependencies]
 anndata = "==0.13.4"
-crispr-analysis-utils = { git = "https://github.com/EngreitzLab/crispr-analysis-utils", rev = "6e75a186e32ebcf479b8fc5d4440ea8610848c7d" }
+crispr-analysis-utils = { git = "https://github.com/EngreitzLab/crispr-analysis-utils", rev = "83bb5703fd4752977c9776a488822bef5b88b4ce" }
 edgepython = "==0.5.1"
 h5py = ">=3.12.0"
 ihw-py = { git = "https://github.com/broadinstitute/pyIHW.git", rev = "5cff71403f1e21d602d014537b83dc32fcfa8a09" }

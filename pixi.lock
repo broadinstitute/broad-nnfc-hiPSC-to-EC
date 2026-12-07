@@ -62,7 +62,7 @@ environments:
       - conda: https://conda.anaconda.org/conda-forge/noarch/python_abi-3.13-9_cp313.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/tzdata-2026e-h5d301ff_0.conda
       - pypi: ../economist-design-skill/skills/economist-design
-      - pypi: git+https://github.com/EngreitzLab/crispr-analysis-utils?rev=6e75a186e32ebcf479b8fc5d4440ea8610848c7d#6e75a186e32ebcf479b8fc5d4440ea8610848c7d
+      - pypi: git+https://github.com/EngreitzLab/crispr-analysis-utils?rev=83bb5703fd4752977c9776a488822bef5b88b4ce#83bb5703fd4752977c9776a488822bef5b88b4ce
       - pypi: git+https://github.com/broadinstitute/pyIHW.git?rev=5cff71403f1e21d602d014537b83dc32fcfa8a09#5cff71403f1e21d602d014537b83dc32fcfa8a09
       - pypi: https://files.pythonhosted.org/packages/04/4b/29cac41a4d98d144bf5f6d33995617b185d14b22401f75ca86f384e87ff1/h11-0.16.0-py3-none-any.whl
       - pypi: https://files.pythonhosted.org/packages/04/96/92447566d16df59b2a776c0fb82dbc4d9e07cd95062562af01e408583fc4/itsdangerous-2.2.0-py3-none-any.whl
@@ -207,7 +207,7 @@ environments:
       - conda: https://conda.anaconda.org/conda-forge/osx-arm64/tk-8.6.13-hbeba79b_4.conda
       - conda: https://conda.anaconda.org/conda-forge/osx-arm64/zstd-1.6.0-hc9dc16f_0.conda
       - pypi: ../economist-design-skill/skills/economist-design
-      - pypi: git+https://github.com/EngreitzLab/crispr-analysis-utils?rev=6e75a186e32ebcf479b8fc5d4440ea8610848c7d#6e75a186e32ebcf479b8fc5d4440ea8610848c7d
+      - pypi: git+https://github.com/EngreitzLab/crispr-analysis-utils?rev=83bb5703fd4752977c9776a488822bef5b88b4ce#83bb5703fd4752977c9776a488822bef5b88b4ce
       - pypi: git+https://github.com/broadinstitute/pyIHW.git?rev=5cff71403f1e21d602d014537b83dc32fcfa8a09#5cff71403f1e21d602d014537b83dc32fcfa8a09
       - pypi: https://files.pythonhosted.org/packages/03/bd/a1a721ab8da5632c811caf56b7735646a440eddbbf6e57817ae1a900c9c9/numpy-2.5.5-cp313-cp313-macosx_14_0_arm64.whl
       - pypi: https://files.pythonhosted.org/packages/04/4b/29cac41a4d98d144bf5f6d33995617b185d14b22401f75ca86f384e87ff1/h11-0.16.0-py3-none-any.whl
@@ -1377,7 +1377,7 @@ packages:
   - segno>=1.5 ; extra == 'dev'
   - pyyaml>=6 ; extra == 'dev'
   requires_python: '>=3.11'
-- pypi: git+https://github.com/EngreitzLab/crispr-analysis-utils?rev=6e75a186e32ebcf479b8fc5d4440ea8610848c7d#6e75a186e32ebcf479b8fc5d4440ea8610848c7d
+- pypi: git+https://github.com/EngreitzLab/crispr-analysis-utils?rev=83bb5703fd4752977c9776a488822bef5b88b4ce#83bb5703fd4752977c9776a488822bef5b88b4ce
   name: crispr-analysis-utils
   version: 0.1.0
   requires_dist:

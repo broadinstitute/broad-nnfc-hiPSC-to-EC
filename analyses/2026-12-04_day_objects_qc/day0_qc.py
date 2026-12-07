@@ -15,7 +15,7 @@
 # ]
 #
 # [tool.uv.sources]
-# crispr-analysis-utils = { git = "https://github.com/EngreitzLab/crispr-analysis-utils", rev = "6e75a186e32ebcf479b8fc5d4440ea8610848c7d" }
+# crispr-analysis-utils = { git = "https://github.com/EngreitzLab/crispr-analysis-utils", rev = "83bb5703fd4752977c9776a488822bef5b88b4ce" }
 # ///
 
 import marimo
