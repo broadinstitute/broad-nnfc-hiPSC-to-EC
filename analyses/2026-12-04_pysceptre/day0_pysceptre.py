@@ -941,7 +941,7 @@ def calibration_settings(
 
     # non-targeting guides that move one gene on their own, each reused in ~20 fake targets: together 12 of the
     # 14 calibration hits. TSS_1927 binds POLDIP2's promoter; for the others no site has been found yet. See
-    # results/2026-12-04_guide_design_v3/NON_TARGETING_GUIDES_TO_CHECK.md
+    # NON_TARGETING_GUIDES_TO_CHECK.md of v3, archived in ~/GitHub/broad-nnfc-hiPSC-to-EC_archive/2026-12-07/analyses/2026-12-04_guide_design_v3/
     EXCLUDED_CONTROL_GUIDES = [
         "240913_EC_TAPseq_TSS_1927",  # POLDIP2
         "240913_EC_TAPseq_TSS_5175",  # DDX56

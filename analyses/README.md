@@ -10,7 +10,7 @@ One folder per analysis, named `YYYY-MM-DD_name`. Its outputs go to `results/` u
 | [2026-12-04_day_objects](2026-12-04_day_objects/README.md) | Day objects: the channels of each day in one MuData |
 | [2026-12-04_day_objects_qc](2026-12-04_day_objects_qc/README.md) | RNA and guide QC of the day objects |
 | [2026-12-04_guide_depletion](2026-12-04_guide_depletion/README.md) | Guide depletion across days |
-| [2026-12-04_guide_design_v3](2026-12-04_guide_design_v3/README.md) | Guide design v3: guide mapping and element annotation |
 | [2026-12-04_pysceptre](2026-12-04_pysceptre/README.md) | pysceptre on the day objects |
 | [2026-12-05_design_metadata](2026-12-05_design_metadata/README.md) | Design metadata (loci, design elements, target genes, TSSs, positive-control pairs) from the original files |
-| [2026-12-07_guide_element_mapping](2026-12-07_guide_element_mapping/PLAN.md) | Guide-to-element mapping: every guide's label, tier and element (in progress) |
+| [2026-12-07_guide_element_mapping](2026-12-07_guide_element_mapping/README.md) | Guide-to-element mapping: every guide's label, tier and element |
+| [2026-12-07_igvf_guide_metadata](2026-12-07_igvf_guide_metadata/README.md) | Guide and element annotation, positive controls, and the IGVF per-guide table |

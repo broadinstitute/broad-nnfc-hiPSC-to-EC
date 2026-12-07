@@ -13,8 +13,8 @@ its metadata. Pairs and IGVF portal files are separate analyses, still to come.
 `analyses/2026-12-07_guide_element_mapping/` holds only code. Outputs go to
 `results/2026-12-07_guide_element_mapping/`; the three the rest of the repo reads sit in its `guides/`
 folder, which `metadata/guides` links to, as `metadata/genes` links to the design metadata's.
-`analyses/2026-12-04_guide_design_v3/` and its results stay untouched as the baseline. Once this
-analysis checks out, the v3 folder is removed.
+v3 (`analyses/` and `results/2026-12-04_guide_design_v3/`), the baseline compared against in
+step 8, was archived on 2026-12-07 in `~/GitHub/broad-nnfc-hiPSC-to-EC_archive/2026-12-07/`.
 
 ## Inputs
 
