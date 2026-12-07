@@ -35,7 +35,7 @@ CELLRANGER = REPO / "data" / "h5"
 SAMPLESHEET = REPO / "data" / "design_peaks" / "samplesheet.csv"
 SAMPLES = REPO / "metadata" / "igvf-submission" / "metadata_sample_full_with_igvf.tsv"
 STAGED = "gs://hgrm-seqera/igvf-crispr-all/per-channel"
-OUT = REPO / "results" / "2026-11-12_counts_vs_cellranger"
+OUT = REPO / "results" / "2026-10-15_counts_vs_cellranger"
 QUANTILES = (0.05, 0.10, 0.25, 0.75, 0.90, 0.95, 0.99)
 
 

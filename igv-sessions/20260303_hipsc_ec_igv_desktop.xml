@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<Session genome="hg38" locus="chr4:54428020-55775019" version="8">
+    <Resources>
+        <Resource path="https://mitra.stanford.edu/engreitz/oak/igv/hg38/scE2G/2025_0324_WTC11_EC/d2_meso/ATAC_norm.bw" type="bw"/>
+        <Resource path="gs://fc-76565551-28c3-4b6d-a048-e272103bcbd1/results/bedped/all_element_annotations_final.bed" type="bed"/>
+        <Resource path="https://mitra.stanford.edu/engreitz/oak/igv/hg38/scE2G/2025_0324_WTC11_EC/d0_ipsc/ATAC_norm.bw" type="bw"/>
+        <Resource path="gs://fc-76565551-28c3-4b6d-a048-e272103bcbd1/results/bedped/day2_discovery_results_filtered_sorting.closest_tss.bedpe" type="bedpe"/>
+        <Resource path="https://mitra.stanford.edu/engreitz/oak/igv/hg38/scE2G/2025_0324_WTC11_EC/d4_ec/ATAC_norm.bw" type="bw"/>
+        <Resource path="gs://fc-76565551-28c3-4b6d-a048-e272103bcbd1/results/bedped/day4_discovery_results_filtered_sorting.closest_tss.bedpe" type="bedpe"/>
+        <Resource path="gs://fc-76565551-28c3-4b6d-a048-e272103bcbd1/results/bedped/genes.longest_tx.name.gtf" type="gtf"/>
+        <Resource path="gs://fc-76565551-28c3-4b6d-a048-e272103bcbd1/results/bedped/day0_discovery_results_filtered_sorting.closest_tss.bedpe" type="bedpe"/>
+    </Resources>
+    <Panel height="950" name="DataPanel" width="1442">
+        <Track arcOption="ALL" attributeKey="day0_discovery_results_filtered_sorting.closest_tss.bedpe" autoscale="true" clazz="org.broad.igv.bedpe.InteractionTrack" color="180,25,137" direction="UP" fontSize="10" graphType="NESTED_ARC" height="250" id="gs://fc-76565551-28c3-4b6d-a048-e272103bcbd1/results/bedped/day0_discovery_results_filtered_sorting.closest_tss.bedpe" name="day0_discovery_results_filtered_sorting.closest_tss.bedpe" showBlocks="false" thickness="1" visible="true"/>
+        <Track attributeKey="ATAC_norm.bw" autoScale="true" clazz="org.broad.igv.track.DataSourceTrack" fontSize="10" id="https://mitra.stanford.edu/engreitz/oak/igv/hg38/scE2G/2025_0324_WTC11_EC/d0_ipsc/ATAC_norm.bw" name="Day 0 ATAC" renderer="BAR_CHART" visible="true" windowFunction="mean">
+            <DataRange baseline="0.0" drawBaseline="true" flipAxis="false" maximum="4.2660537" minimum="0.0" type="LINEAR"/>
+        </Track>
+        <Track arcOption="ALL" attributeKey="day2_discovery_results_filtered_sorting.closest_tss.bedpe" autoscale="true" clazz="org.broad.igv.bedpe.InteractionTrack" color="180,25,137" direction="UP" fontSize="10" graphType="NESTED_ARC" height="250" id="gs://fc-76565551-28c3-4b6d-a048-e272103bcbd1/results/bedped/day2_discovery_results_filtered_sorting.closest_tss.bedpe" name="day2_discovery_results_filtered_sorting.closest_tss.bedpe" showBlocks="false" thickness="1" visible="true"/>
+        <Track attributeKey="ATAC_norm.bw" autoScale="true" clazz="org.broad.igv.track.DataSourceTrack" fontSize="10" id="https://mitra.stanford.edu/engreitz/oak/igv/hg38/scE2G/2025_0324_WTC11_EC/d2_meso/ATAC_norm.bw" name="Day 2 ATAC" renderer="BAR_CHART" visible="true" windowFunction="mean">
+            <DataRange baseline="0.0" drawBaseline="true" flipAxis="false" maximum="3.281139" minimum="0.0" type="LINEAR"/>
+        </Track>
+        <Track arcOption="ALL" attributeKey="day4_discovery_results_filtered_sorting.closest_tss.bedpe" autoscale="true" clazz="org.broad.igv.bedpe.InteractionTrack" color="180,25,137" direction="UP" fontSize="10" graphType="NESTED_ARC" height="250" id="gs://fc-76565551-28c3-4b6d-a048-e272103bcbd1/results/bedped/day4_discovery_results_filtered_sorting.closest_tss.bedpe" name="day4_discovery_results_filtered_sorting.closest_tss.bedpe" showBlocks="false" thickness="1" visible="true"/>
+        <Track attributeKey="ATAC_norm.bw" autoScale="true" clazz="org.broad.igv.track.DataSourceTrack" fontSize="10" id="https://mitra.stanford.edu/engreitz/oak/igv/hg38/scE2G/2025_0324_WTC11_EC/d4_ec/ATAC_norm.bw" name="Day 4 ATAC" renderer="BAR_CHART" visible="true" windowFunction="mean">
+            <DataRange baseline="0.0" drawBaseline="true" flipAxis="false" maximum="4.1235595" minimum="0.0" type="LINEAR"/>
+        </Track>
+        <Track attributeKey="all_element_annotations_final.bed" clazz="org.broad.igv.track.FeatureTrack" colorScale="ContinuousColorScale;0.0;266.0;255,255,255;0,0,178" fontSize="10" groupByStrand="false" id="gs://fc-76565551-28c3-4b6d-a048-e272103bcbd1/results/bedped/all_element_annotations_final.bed" name="all_element_annotations_final.bed" visible="true"/>
+        <Track attributeKey="genes.longest_tx.name.gtf" clazz="org.broad.igv.track.FeatureTrack" colorScale="ContinuousColorScale;0.0;730.0;255,255,255;0,0,178" fontSize="10" groupByStrand="false" id="gs://fc-76565551-28c3-4b6d-a048-e272103bcbd1/results/bedped/genes.longest_tx.name.gtf" name="genes.longest_tx.name.gtf" visible="true"/>
+    </Panel>
+    <Panel height="40" name="FeaturePanel" width="1442">
+        <Track attributeKey="Reference sequence" clazz="org.broad.igv.track.SequenceTrack" fontSize="10" id="Reference sequence" name="Reference sequence" sequenceTranslationStrandValue="+" shouldShowTranslation="false" visible="true"/>
+        <Track attributeKey="Refseq All" clazz="org.broad.igv.track.FeatureTrack" colorScale="ContinuousColorScale;0.0;1037.0;255,255,255;0,0,178" fontSize="10" groupByStrand="false" id="https://hgdownload.soe.ucsc.edu/goldenPath/hg38/database/ncbiRefSeq.txt.gz" name="Refseq All" visible="true"/>
+    </Panel>
+    <PanelLayout dividerFractions="0.9807162534435262"/>
+    <HiddenAttributes>
+        <Attribute name="DATA FILE"/>
+        <Attribute name="DATA TYPE"/>
+        <Attribute name="NAME"/>
+    </HiddenAttributes>
+</Session>

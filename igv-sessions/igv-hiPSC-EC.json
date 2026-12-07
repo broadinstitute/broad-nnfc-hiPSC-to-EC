@@ -1,0 +1,202 @@
+{
+	"version": "3.6.0",
+	"showSampleNames": false,
+	"reference": {
+		"id": "hg38",
+		"name": "Human (GRCh38/hg38)",
+		"cytobandURL": "https://hgdownload.soe.ucsc.edu/goldenPath/hg38/database/cytoBandIdeo.txt.gz",
+		"aliasURL": "https://igv-genepattern-org.s3.amazonaws.com/genomes/hg38/hg38_alias.tab",
+		"twoBitURL": "https://hgdownload.soe.ucsc.edu/goldenPath/hg38/bigZips/hg38.2bit",
+		"chromSizesURL": "https://hgdownload.soe.ucsc.edu/goldenPath/hg38/bigZips/hg38.chrom.sizes",
+		"chromosomeOrder": "chr1,chr2,chr3,chr4,chr5,chr6,chr7,chr8,chr9,chr10,chr11,chr12,chr13,chr14,chr15,chr16,chr17,chr18,chr19,chr20,chr21,chr22,chrX,chrY"
+	},
+	"locus": "chr2:100,994,967-118,343,260",
+	"roi": [],
+	"tracks": [
+		{
+			"url": "https://www.encodeproject.org/files/ENCFF306ZMK/@@download/ENCFF306ZMK.bigWig",
+			"name": "ENCFF306ZMK - Mint - H3K27ac",
+			"filename": "ENCFF306ZMK.bigWig",
+			"order": 19,
+			"format": "bigwig",
+			"type": "wig"
+		},
+		{
+			"url": "https://www.encodeproject.org/files/ENCFF360PWG/@@download/ENCFF360PWG.bigWig",
+			"name": "ENCFF360PWG - Mint - H3K4me1",
+			"filename": "ENCFF360PWG.bigWig",
+			"order": 24,
+			"format": "bigwig",
+			"type": "wig"
+		},
+		{
+			"url": "https://www.encodeproject.org/files/ENCFF857KTM/@@download/ENCFF857KTM.bigWig",
+			"name": "ENCFF857KTM - Mint - H3K4me3",
+			"filename": "ENCFF857KTM.bigWig",
+			"order": 25,
+			"format": "bigwig",
+			"type": "wig"
+		},
+		{
+			"url": "https://www.encodeproject.org/files/ENCFF736FHB/@@download/ENCFF736FHB.bigWig",
+			"name": "ENCFF736FHB - DNAse",
+			"filename": "ENCFF736FHB.bigWig",
+			"order": 25,
+			"format": "bigwig",
+			"type": "wig"
+		},
+		{
+			"url": "https://www.encodeproject.org/files/ENCFF205MXR/@@download/ENCFF205MXR.bigWig",
+			"name": "ENCFF205MXR - Mint - H3K9me3",
+			"filename": "ENCFF205MXR.bigWig",
+			"order": 26,
+			"format": "bigwig",
+			"type": "wig"
+		},
+		{
+			"url": "https://www.encodeproject.org/files/ENCFF619QDY/@@download/ENCFF619QDY.bigWig",
+			"name": "ENCFF619QDY - ChIP - CTCF",
+			"filename": "ENCFF619QDY.bigWig",
+			"order": 27,
+			"format": "bigwig",
+			"type": "wig"
+		},
+		{
+			"url": "https://www.encodeproject.org/files/ENCFF112GJQ/@@download/ENCFF112GJQ.bed.gz",
+			"name": "ENCFF112GJQ - Peaks - CTCF",
+			"filename": "ENCFF112GJQ.bed.gz",
+			"order": 28,
+			"format": "bed",
+			"type": "annotation",
+			"height": 70
+		},
+		{
+			"type": "sequence",
+			"order": 1000039
+		},
+		{
+			"url": "gs://250806_d0_250617_ec-large-scale/external_datasets/bigWigs/D0_10x5prime_pilot_ED_CPM.bw",
+			"name": "D0_10x5prime_pilot_ED_CPM.bw",
+			"filename": "D0_10x5prime_pilot_ED_CPM.bw",
+			"order": 1000040,
+			"format": "bigwig",
+			"type": "wig"
+		},
+		{
+			"name": "Refseq Genes",
+			"format": "refgene",
+			"url": "https://hgdownload.soe.ucsc.edu/goldenPath/hg38/database/ncbiRefSeq.txt.gz",
+			"order": 1000042,
+			"infoURL": "https://www.ncbi.nlm.nih.gov/gene/?term=$$",
+			"type": "annotation",
+			"height": 70
+		},
+		{
+			"url": "https://mitra.stanford.edu/engreitz/oak/igv/data/dulguun/hg38/240904_ec_screen_design/ec_screen_15_loci/ec_screen_15_loci_all_e_g_links_testing_d0_ipsc.bedpe",
+			"name": "D0_measurable_links",
+			"order": 1000045,
+			"format": "bedpe",
+			"type": "interact",
+			"height": 70,
+			"theta": 0.1390285126982463
+		},
+		{
+			"url": "https://mitra.stanford.edu/engreitz/oak/Users/rosaxma/share/mitra/2408_EC_differentiation_2/Full_Bigwig/d0_ipsc_atac.unstranded.bw",
+			"name": "D0_atac_fragments.bigwig",
+			"order": 1000046,
+			"format": "bigwig",
+			"type": "wig"
+		},
+		{
+			"url": "https://mitra.stanford.edu/engreitz/oak/igv/data/dulguun/hg38/240904_ec_screen_design/ec_screen_15_loci/ec_screen_15_loci_all_e_g_links_testing_d0_ipsc_relaxed_and_sig_only.bedpe",
+			"name": "D0_sig_relaxed_links",
+			"order": 1000047,
+			"format": "bedpe",
+			"type": "interact",
+			"height": 70,
+			"theta": 0.1390285126982463
+		},
+		{
+			"url": "https://mitra.stanford.edu/engreitz/oak/Users/rosaxma/share/mitra/2408_EC_differentiation_2/Full_Bigwig/d2_meso_atac.unstranded.bw",
+			"name": "D2_atac_fragments.bigwig",
+			"order": 1000048,
+			"format": "bigwig",
+			"type": "wig"
+		},
+		{
+			"url": "https://mitra.stanford.edu/engreitz/oak/igv/data/dulguun/hg38/240904_ec_screen_design/ec_screen_15_loci/ec_screen_15_loci_all_e_g_links_testing_d2_meso.bedpe",
+			"name": "D2_measurable_links",
+			"order": 1000049,
+			"format": "bedpe",
+			"type": "interact",
+			"height": 70,
+			"theta": 0.1390285126982463
+		},
+		{
+			"url": "https://mitra.stanford.edu/engreitz/oak/igv/data/dulguun/hg38/240904_ec_screen_design/ec_screen_15_loci/ec_screen_15_loci_all_peaks_d0_ipsc_for_guide_design.bed",
+			"name": "D0_peaks_for_design",
+			"order": 1000050,
+			"format": "bed",
+			"type": "annotation",
+			"height": 70
+		},
+		{
+			"url": "https://mitra.stanford.edu/engreitz/oak/igv/data/dulguun/hg38/240904_ec_screen_design/ec_screen_15_loci/ec_screen_15_loci_all_e_g_links_testing_d2_meso_relaxed_and_sig_only.bedpe",
+			"name": "D2_sig_relaxed_links",
+			"order": 1000051,
+			"format": "bedpe",
+			"type": "interact",
+			"height": 70,
+			"theta": 0.1390285126982463
+		},
+		{
+			"url": "https://mitra.stanford.edu/engreitz/oak/igv/data/dulguun/hg38/240904_ec_screen_design/ec_screen_15_loci/ec_screen_15_loci_all_e_g_links_testing_d4_ec.bedpe",
+			"name": "D4_measurable_links",
+			"order": 1000052,
+			"format": "bedpe",
+			"type": "interact",
+			"height": 70,
+			"theta": 0.1390285126982463
+		},
+		{
+			"url": "https://mitra.stanford.edu/engreitz/oak/Users/rosaxma/share/mitra/2408_EC_differentiation_2/Full_Bigwig/d4_ec_atac.unstranded.bw",
+			"name": "D4_atac_fragments.bigwig",
+			"order": 1000053,
+			"format": "bigwig",
+			"type": "wig"
+		},
+		{
+			"url": "https://mitra.stanford.edu/engreitz/oak/igv/data/dulguun/hg38/240904_ec_screen_design/ec_screen_15_loci/ec_screen_15_loci_all_peaks_d2_meso_for_guide_design.bed",
+			"name": "D2_peaks_for_design",
+			"order": 1000054,
+			"format": "bed",
+			"type": "annotation",
+			"height": 70
+		},
+		{
+			"url": "https://mitra.stanford.edu/engreitz/oak/igv/data/dulguun/hg38/240904_ec_screen_design/ec_screen_15_loci/ec_screen_15_loci_all_peaks_d4_ec_for_guide_design.bed",
+			"name": "D4_peaks_for_design",
+			"order": 1000055,
+			"format": "bed",
+			"type": "annotation",
+			"height": 70
+		},
+		{
+			"url": "https://mitra.stanford.edu/engreitz/oak/igv/data/dulguun/hg38/240904_ec_screen_design/ec_screen_15_loci/ec_screen_15_loci_all_e_g_links_testing_d4_ec_relaxed_and_sig_only.bedpe",
+			"name": "D4_sig_relaxed_links",
+			"order": 1000056,
+			"format": "bedpe",
+			"type": "interact",
+			"height": 70,
+			"theta": 0.1390285126982463
+		},
+		{
+			"url": "https://mitra.stanford.edu/engreitz/oak/igv/data/dulguun/hg38/240904_ec_screen_design/ec_screen_15_loci/ec_screen_15_loci_all_peaks_all_clusters_for_guide_design.bed",
+			"name": "all_peaks_for_design",
+			"order": 1000057,
+			"format": "bed",
+			"type": "annotation",
+			"height": 70
+		}
+	]
+}

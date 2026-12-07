@@ -1,6 +1,6 @@
 """Day 0 for the pysceptre tutorial: the cells that pass QC, total counts only.
 
-Reads ``results/2026-11-12_day_objects/days/day0.h5mu`` and writes
+Reads ``results/2026-12-04_day_objects/days/day0.h5mu`` and writes
 ``results/2026-11-17_pysceptre_tutorial/day0_pass_qc.h5mu``:
 
 - cells: those with ``obs['pass_qc']``;
@@ -32,7 +32,7 @@ from crispr_analysis_utils.guide_annotation.db import load_store
 from crispr_analysis_utils.pairs import gene_tss
 
 REPO = Path(__file__).resolve().parents[2]
-SOURCE = REPO / "results" / "2026-11-12_day_objects" / "days" / "day0.h5mu"
+SOURCE = REPO / "results" / "2026-12-04_day_objects" / "days" / "day0.h5mu"
 STORE = Path.home() / "Annotations" / "HG38" / "GENCODE" / "gencode.v43.annotation.parquet"
 OUT = REPO / "results" / "2026-11-17_pysceptre_tutorial" / "day0_pass_qc.h5mu"
 

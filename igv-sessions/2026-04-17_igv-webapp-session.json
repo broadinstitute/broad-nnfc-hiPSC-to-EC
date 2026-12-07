@@ -1,0 +1,164 @@
+{
+	"version": "3.8.0",
+	"showSampleNames": false,
+	"reference": {
+		"id": "hg38",
+		"name": "Human (GRCh38/hg38)",
+		"twoBitURL": "https://hgdownload.soe.ucsc.edu/goldenPath/hg38/bigZips/hg38.2bit",
+		"wholeGenomeView": true,
+		"cytobandURL": "https://hgdownload.soe.ucsc.edu/goldenPath/hg38/database/cytoBandIdeo.txt.gz",
+		"aliasURL": "https://raw.githubusercontent.com/igvteam/igv-data/refs/heads/main/data/hg38/hg38_alias.tab",
+		"chromSizesURL": "https://hgdownload.soe.ucsc.edu/goldenPath/hg38/bigZips/hg38.chrom.sizes",
+		"chromosomeOrder": "chr1,chr2,chr3,chr4,chr5,chr6,chr7,chr8,chr9,chr10,chr11,chr12,chr13,chr14,chr15,chr16,chr17,chr18,chr19,chr20,chr21,chr22,chrX,chrY",
+		"maneBbURL": "https://hgdownload.soe.ucsc.edu/gbdb/hg38/mane/mane.1.0.bb",
+		"maneTrixURL": "https://hgdownload.soe.ucsc.edu/gbdb/hg38/mane/mane.1.0.ix",
+		"rsdbURL": "https://hgdownload.soe.ucsc.edu/gbdb/hg38/ncbiRefSeq/refSeqHistorical.bb",
+		"hubs": [
+			"https://raw.githubusercontent.com/igvteam/igv-data/refs/heads/main/genomes/hubs/hg38/hub.txt"
+		]
+	},
+	"locus": "chr4:54,906,276-54,917,368",
+	"roi": [],
+	"tracks": [
+		{
+			"type": "sequence",
+			"order": 50
+		},
+		{
+			"url": "https://mitra.stanford.edu/engreitz/oak/public/emattei/hiPSC-EC/tracks/genes.longest_tx.name.gtf",
+			"name": "Longest gene",
+			"filename": "genes.longest_tx.name.gtf",
+			"order": 51,
+			"format": "gtf",
+			"type": "annotation",
+			"height": 70
+		},
+		{
+			"url": "https://mitra.stanford.edu/engreitz/oak/public/emattei/hiPSC-EC/tracks/elements_bed_final_4col.bed",
+			"name": "grna targets",
+			"filename": "elements_bed_final_4col.bed",
+			"order": 52,
+			"format": "bed",
+			"type": "annotation",
+			"height": 70
+		},
+		{
+			"url": "https://mitra.stanford.edu/engreitz/oak/public/emattei/hiPSC-EC/tracks/day0_discovery_results_filtered_sorting.closest_tss.bedpe",
+			"name": "Day 0 significant links",
+			"filename": "day0_discovery_results_filtered_sorting.closest_tss.bedpe",
+			"order": 53,
+			"format": "bedpe",
+			"type": "interact",
+			"height": 80,
+			"theta": 1.5707963267948966
+		},
+		{
+			"url": "https://mitra.stanford.edu/engreitz/oak/public/emattei/hiPSC-EC/tracks/d0_ipsc.300bp.regions.hg38.bed",
+			"name": "Day 0 resized peaks",
+			"filename": "d0_ipsc.300bp.regions.hg38.bed",
+			"order": 54,
+			"format": "bed",
+			"type": "annotation",
+			"height": 70
+		},
+		{
+			"url": "https://mitra.stanford.edu/engreitz/oak/igv/hg38/scE2G/2025_0324_WTC11_EC/d0_ipsc/ATAC_norm.bw",
+			"name": "Day 0 ATAC",
+			"filename": "ATAC_norm.bw",
+			"order": 55,
+			"format": "bigwig",
+			"type": "wig",
+			"min": 0,
+			"max": 10
+		},
+		{
+			"url": "https://mitra.stanford.edu/engreitz/oak/public/emattei/hiPSC-EC/tracks/d2_meso.300bp.regions.hg38.bed",
+			"name": "Day 2 resized peaks",
+			"filename": "d2_meso.300bp.regions.hg38.bed",
+			"order": 56,
+			"format": "bed",
+			"type": "annotation",
+			"height": 70
+		},
+		{
+			"url": "https://mitra.stanford.edu/engreitz/oak/public/emattei/hiPSC-EC/tracks/day2_discovery_results_filtered_sorting.closest_tss.bedpe",
+			"name": "Day 2 significant links",
+			"filename": "day2_discovery_results_filtered_sorting.closest_tss.bedpe",
+			"order": 57,
+			"format": "bedpe",
+			"type": "interact",
+			"height": 80,
+			"theta": 0.44842817667878315
+		},
+		{
+			"url": "https://mitra.stanford.edu/engreitz/oak/igv/hg38/scE2G/2025_0324_WTC11_EC/d2_meso/ATAC_norm.bw",
+			"name": "Day 2 ATAC",
+			"filename": "ATAC_norm.bw",
+			"order": 58,
+			"format": "bigwig",
+			"type": "wig",
+			"min": 0,
+			"max": 10
+		},
+		{
+			"url": "https://mitra.stanford.edu/engreitz/oak/public/emattei/hiPSC-EC/tracks/day4_discovery_results_filtered_sorting.closest_tss.bedpe",
+			"name": "Day 4 significant links",
+			"filename": "day4_discovery_results_filtered_sorting.closest_tss.bedpe",
+			"order": 59,
+			"format": "bedpe",
+			"type": "interact",
+			"height": 80,
+			"theta": 0.44906711127844934
+		},
+		{
+			"url": "https://mitra.stanford.edu/engreitz/oak/public/emattei/hiPSC-EC/tracks/d4_ec.300bp.regions.hg38.bed",
+			"name": "Day 4 resized peaks",
+			"filename": "d4_ec.300bp.regions.hg38.bed",
+			"order": 60,
+			"format": "bed",
+			"type": "annotation",
+			"height": 70
+		},
+		{
+			"url": "https://mitra.stanford.edu/engreitz/oak/igv/hg38/scE2G/2025_0324_WTC11_EC/d4_ec/ATAC_norm.bw",
+			"name": "Day 4 ATAC",
+			"filename": "ATAC_norm.bw",
+			"order": 61,
+			"format": "bigwig",
+			"type": "wig",
+			"min": 0,
+			"max": 10
+		},
+		{
+			"url": "https://mitra.stanford.edu/engreitz/oak/public/emattei/hiPSC-EC/tracks/ec_differentiation_with_pam_and_leading_g_hg38.bam",
+			"name": "Guide alignments",
+			"filename": "ec_differentiation_with_pam_and_leading_g_hg38.bam",
+			"indexURL": "https://mitra.stanford.edu/engreitz/oak/public/emattei/hiPSC-EC/tracks/ec_differentiation_with_pam_and_leading_g_hg38.bam.bai",
+			"order": 62,
+			"format": "bam",
+			"type": "alignment",
+			"height": 30,
+			"colorBy": "none"
+		},
+		{
+			"url": "https://mitra.stanford.edu/engreitz/oak/public/emattei/hiPSC-EC/tracks/guides_uniquely_mapped.bed",
+			"name": "Uniquely mapped guides",
+			"filename": "guides_uniquely_mapped.bed",
+			"order": 63,
+			"format": "bed",
+			"type": "annotation",
+			"height": 70
+		},
+		{
+			"id": "refseqAll",
+			"name": "Refseq All",
+			"url": "https://hgdownload.soe.ucsc.edu/goldenPath/hg38/database/ncbiRefSeq.txt.gz",
+			"format": "refgene",
+			"html": "https://www.ncbi.nlm.nih.gov/refseq/",
+			"infoURL": "https://www.ncbi.nlm.nih.gov/gene/?term=$$",
+			"order": 100000,
+			"type": "annotation",
+			"height": 70
+		}
+	]
+}

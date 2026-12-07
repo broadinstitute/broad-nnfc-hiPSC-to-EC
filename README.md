@@ -1,17 +1,16 @@
 # hiPSC to EC differentiation large screen
 
-This repository contains the code and results for the analysis of the hiPSC to EC differentiation large screen.
+Code and results for the CRISPRi TAP-seq screen along hiPSC to endothelial cell differentiation. Terms are defined in [GLOSSARY.md](GLOSSARY.md).
 
-## Overview
-The analyses are organized in subdirectories named by date (`YYYY-MM-DD`) under the `analyses/` directory. `README.md` file inside this folder contains a description of the analysis performed on each date, as well as the code and results.
+## Layout
 
-Results are stored in the `results/` directory, organized by date corresponding to the analysis that generated them.
+- `analyses/YYYY-MM-DD_name/`: one folder per analysis, with its code and README. See [analyses/README.md](analyses/README.md).
+- `results/YYYY-MM-DD_name/`: the outputs of the analysis of the same name, and nothing else. Not in git.
+- `metadata/`: the screen's metadata. Final tables are symlinks into the `results/` folder of the analysis that builds them.
+- `data/`: inputs, including `data/external/` for files received from outside, kept as received.
+- `igv-sessions/`: IGV sessions. `documents/`: slides and reports (not in git).
 
-## Analyses and results
- - [Gene Metadata Annotation](./analyses/00-2025-10-08_create_gene_metadata/README.md)
-- [hiPSC → EC differentiation large screen](./analyses/README.md#hipsc--ec-differentiation-large-screen)
+Files removed from the repo are kept in `../broad-nnfc-hiPSC-to-EC_archive/<date>/`, each with a `MANIFEST.tsv` (path, md5, reason).
 
 ## Contributors
 HGRM team at the Broad Institute of MIT and Harvard and Stanford University.
-
-

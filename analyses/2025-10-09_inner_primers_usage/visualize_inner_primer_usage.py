@@ -36,9 +36,9 @@ def _(mo):
 
 @app.cell
 def _():
-    output_folder = "results/01-2025-10-09_inner_primers_usage"
+    output_folder = "../../results/2025-10-09_inner_primers_usage"
     inner_primer_usage_ec_fnp = "gs://fc-76565551-28c3-4b6d-a048-e272103bcbd1/submissions/final-outputs/a5f262a4-2e67-4187-8afa-b4ba48adc7e8/CheckInnerPrimerUsage/4661facf-682a-49f9-87c1-41e051a4e715/call-AnalyzePrimerUsage/rep01_day00_chip_a_batch01_channel01_detailed.tsv"
-    metadata_genes_ec_fnp = "../metadata/metadata_genes_final.csv"
+    metadata_genes_ec_fnp = "../../metadata/metadata_genes_final.csv"
     inner_primer_usage_wtc11_fnp = "gs://fc-76565551-28c3-4b6d-a048-e272103bcbd1/submissions/intermediates/50869f0a-cc33-4c65-bd42-9d7db75645d6/CheckInnerPrimerUsage/e7ae4018-ff29-46ac-994a-b87bdb033829/call-AnalyzePrimerUsage/rep01_day00_chip_a_batch01_channel01_volume100_detailed.tsv"
     metadata_genes_wtc11_fnp = "metadata/metadata_genes_with_ids.csv"
     return (
@@ -86,7 +86,7 @@ def _(inner_primer_usage_ec):
 @app.cell
 def _(eff_ec_pct):
     # Save results to file
-    eff_ec_pct.to_csv(f"../../results/01-2025-10-09_inner_primers_usage/inner_primer_efficiency_ec_pct.tsv", sep="\t", header=True)
+    eff_ec_pct.to_csv(f"../../results/2025-10-09_inner_primers_usage/inner_primer_efficiency_ec_pct.tsv", sep="\t", header=True)
     eff_ec_pct.head()
     return
 

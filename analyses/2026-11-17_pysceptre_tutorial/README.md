@@ -54,7 +54,8 @@ header together.
 ## Where the data comes from
 
 `slim_day0.py` built `day0_pass_qc.h5mu` from
-`results/2026-11-12_day_objects/days/day0.h5mu`. It keeps the cells that pass
+`results/2026-11-12_day_objects/days/day0.h5mu` (archived on 2026-12-07; the script now reads
+`results/2026-12-04_day_objects/days/day0.h5mu`, the same channels patched with guide design v3). It keeps the cells that pass
 QC and the total counts. The gene `var` gains `gene_tss` and `gene_strand` from
 GENCODE v43. The script records how the file was made; it is not a step of the
 tutorial. It needs crispr-analysis-utils and the local day object.

@@ -1,0 +1,102 @@
+{
+	"version": "3.7.3",
+	"showSampleNames": false,
+	"reference": {
+		"id": "hg38",
+		"name": "Human (GRCh38/hg38)",
+		"cytobandURL": "https://hgdownload.soe.ucsc.edu/goldenPath/hg38/database/cytoBandIdeo.txt.gz",
+		"aliasURL": "https://igv-genepattern-org.s3.amazonaws.com/genomes/hg38/hg38_alias.tab",
+		"twoBitURL": "https://hgdownload.soe.ucsc.edu/goldenPath/hg38/bigZips/hg38.2bit",
+		"chromSizesURL": "https://hgdownload.soe.ucsc.edu/goldenPath/hg38/bigZips/hg38.chrom.sizes",
+		"chromosomeOrder": "chr1,chr2,chr3,chr4,chr5,chr6,chr7,chr8,chr9,chr10,chr11,chr12,chr13,chr14,chr15,chr16,chr17,chr18,chr19,chr20,chr21,chr22,chrX,chrY"
+	},
+	"locus": "chr4:53,574,080-56,283,894",
+	"roi": [],
+	"tracks": [
+		{
+			"url": "https://storage.googleapis.com/fc-76565551-28c3-4b6d-a048-e272103bcbd1/results/bedped/day0_discovery_results_filtered_sorting.closest_tss.bedpe",
+			"name": "Day 0 significant links",
+			"filename": "day0_discovery_results_filtered_sorting.closest_tss.bedpe",
+			"order": 3,
+			"format": "bedpe",
+			"type": "interact",
+			"height": 70,
+			"theta": 1.5707963267948966
+		},
+		{
+			"url": "https://mitra.stanford.edu/engreitz/oak/igv/hg38/scE2G/2025_0324_WTC11_EC/d0_ipsc/ATAC_norm.bw",
+			"name": "Day 0 ATAC",
+			"filename": "ATAC_norm.bw",
+			"order": 4,
+			"format": "bigwig",
+			"type": "wig",
+			"color": "rgb(0, 134, 136)",
+			"min": 0,
+			"max": 5
+		},
+		{
+			"url": "https://storage.googleapis.com/fc-76565551-28c3-4b6d-a048-e272103bcbd1/results/bedped/day2_discovery_results_filtered_sorting.closest_tss.bedpe",
+			"name": "Day2 significant links",
+			"filename": "day2_discovery_results_filtered_sorting.closest_tss.bedpe",
+			"order": 5,
+			"format": "bedpe",
+			"type": "interact",
+			"height": 70,
+			"theta": 0.647391519710323
+		},
+		{
+			"url": "https://mitra.stanford.edu/engreitz/oak/igv/hg38/scE2G/2025_0324_WTC11_EC/d2_meso/ATAC_norm.bw",
+			"name": "Day 2 ATAC",
+			"filename": "ATAC_norm.bw",
+			"order": 6,
+			"format": "bigwig",
+			"type": "wig",
+			"color": "rgb(0, 134, 136)",
+			"min": 0,
+			"max": 5
+		},
+		{
+			"url": "https://storage.googleapis.com/fc-76565551-28c3-4b6d-a048-e272103bcbd1/results/bedped/day4_discovery_results_filtered_sorting.closest_tss.bedpe",
+			"name": "Day4 significant links",
+			"filename": "day4_discovery_results_filtered_sorting.closest_tss.bedpe",
+			"order": 7,
+			"format": "bedpe",
+			"type": "interact",
+			"height": 70,
+			"theta": 0.6482354852279653
+		},
+		{
+			"url": "https://mitra.stanford.edu/engreitz/oak/igv/hg38/scE2G/2025_0324_WTC11_EC/d4_ec/ATAC_norm.bw",
+			"name": "Day 4 ATAC",
+			"filename": "ATAC_norm.bw",
+			"order": 8,
+			"format": "bigwig",
+			"type": "wig",
+			"color": "rgb(0, 134, 136)",
+			"min": 0,
+			"max": 5
+		},
+		{
+			"url": "https://storage.googleapis.com/fc-76565551-28c3-4b6d-a048-e272103bcbd1/results/bedped/all_element_annotations_final.bed",
+			"name": "Elements",
+			"filename": "all_element_annotations_final.bed",
+			"order": 27,
+			"format": "bed",
+			"type": "annotation",
+			"height": 70
+		},
+		{
+			"url": "https://storage.googleapis.com/fc-76565551-28c3-4b6d-a048-e272103bcbd1/results/bedped/genes.longest_tx.name.gtf",
+			"name": "Readout genes",
+			"filename": "genes.longest_tx.name.gtf",
+			"order": 29,
+			"format": "gtf",
+			"type": "annotation",
+			"height": 70
+		},
+		{
+			"type": "sequence",
+			"order": 30
+		}
+	]
+}

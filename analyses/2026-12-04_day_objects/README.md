@@ -21,7 +21,8 @@ design does not need the channels rebuilt.
 
 ## 2026-12-04
 
-The channels were built in November (`results/2026-11-12_day_objects`). The
+The channels were built in November (`results/2026-11-12_day_objects`, archived on 2026-12-07 in
+`~/GitHub/broad-nnfc-hiPSC-to-EC_archive/2026-12-07/`). The
 objects here are copies of those, patched with today's v3:
 
 ```

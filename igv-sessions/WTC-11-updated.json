@@ -1,0 +1,184 @@
+{
+	"version": "3.6.0",
+	"showSampleNames": false,
+	"reference": {
+		"id": "hg38",
+		"name": "Human (GRCh38/hg38)",
+		"twoBitURL": "https://hgdownload.soe.ucsc.edu/goldenPath/hg38/bigZips/hg38.2bit",
+		"wholeGenomeView": true,
+		"cytobandURL": "https://hgdownload.soe.ucsc.edu/goldenPath/hg38/database/cytoBandIdeo.txt.gz",
+		"aliasURL": "https://raw.githubusercontent.com/igvteam/igv-data/refs/heads/main/data/hg38/hg38_alias.tab",
+		"chromSizesURL": "https://hgdownload.soe.ucsc.edu/goldenPath/hg38/bigZips/hg38.chrom.sizes",
+		"chromosomeOrder": "chr1,chr2,chr3,chr4,chr5,chr6,chr7,chr8,chr9,chr10,chr11,chr12,chr13,chr14,chr15,chr16,chr17,chr18,chr19,chr20,chr21,chr22,chrX,chrY",
+		"hubs": [
+			"https://raw.githubusercontent.com/igvteam/igv-data/refs/heads/main/genomes/hubs/hg38/hub.txt"
+		]
+	},
+	"locus": "chr1:1-248,956",
+	"roi": [],
+	"tracks": [
+		{
+			"type": "sequence",
+			"order": -9007199254740991
+		},
+		{
+			"url": "gs://250806_d0_250617_ec-large-scale/external_datasets/bigWigs/D0_10x5prime_pilot_ED_CPM.bw",
+			"name": "D0_10x5prime_pilot_ED_CPM.bw",
+			"filename": "D0_10x5prime_pilot_ED_CPM.bw",
+			"order": 5,
+			"format": "bigwig",
+			"type": "wig",
+			"color": "rgb(0, 46, 255)",
+			"min": 0,
+			"max": 10
+		},
+		{
+			"url": "https://www.encodeproject.org/files/ENCFF306ZMK/@@download/ENCFF306ZMK.bigWig",
+			"name": "ENCFF306ZMK - Mint - H3K27ac",
+			"filename": "ENCFF306ZMK.bigWig",
+			"order": 11,
+			"format": "bigwig",
+			"type": "wig",
+			"color": "rgb(255, 205, 1)"
+		},
+		{
+			"url": "https://www.encodeproject.org/files/ENCFF360PWG/@@download/ENCFF360PWG.bigWig",
+			"name": "ENCFF360PWG - Mint - H3K4me1",
+			"filename": "ENCFF360PWG.bigWig",
+			"order": 12,
+			"format": "bigwig",
+			"type": "wig",
+			"color": "rgb(255, 167, 0)"
+		},
+		{
+			"url": "https://www.encodeproject.org/files/ENCFF857KTM/@@download/ENCFF857KTM.bigWig",
+			"name": "ENCFF857KTM - Mint - H3K4me3",
+			"filename": "ENCFF857KTM.bigWig",
+			"order": 13,
+			"format": "bigwig",
+			"type": "wig",
+			"color": "rgb(255, 0, 0)"
+		},
+		{
+			"url": "https://www.encodeproject.org/files/ENCFF736FHB/@@download/ENCFF736FHB.bigWig",
+			"name": "ENCFF736FHB - DNAse",
+			"filename": "ENCFF736FHB.bigWig",
+			"order": 14,
+			"format": "bigwig",
+			"type": "wig",
+			"color": "rgb(6, 218, 147)"
+		},
+		{
+			"url": "https://www.encodeproject.org/files/ENCFF205MXR/@@download/ENCFF205MXR.bigWig",
+			"name": "ENCFF205MXR - Mint - H3K9me3",
+			"filename": "ENCFF205MXR.bigWig",
+			"order": 21,
+			"format": "bigwig",
+			"type": "wig",
+			"color": "rgb(128, 128, 128)"
+		},
+		{
+			"url": "https://www.encodeproject.org/files/ENCFF619QDY/@@download/ENCFF619QDY.bigWig",
+			"name": "ENCFF619QDY - ChIP - CTCF",
+			"filename": "ENCFF619QDY.bigWig",
+			"order": 22,
+			"format": "bigwig",
+			"type": "wig",
+			"color": "rgb(0, 140, 255)"
+		},
+		{
+			"url": "https://www.encodeproject.org/files/ENCFF112GJQ/@@download/ENCFF112GJQ.bed.gz",
+			"name": "ENCFF112GJQ - Peaks - CTCF",
+			"filename": "ENCFF112GJQ.bed.gz",
+			"order": 23,
+			"format": "bed",
+			"type": "annotation",
+			"height": 70,
+			"color": "rgb(0, 140, 255)"
+		},
+		{
+			"url": "https://mitra.stanford.edu/engreitz/oak/Users/rosaxma/share/mitra/2408_EC_differentiation_2/Full_Bigwig/d0_ipsc_atac.unstranded.bw",
+			"name": "d0_ipsc_atac.unstranded.bw",
+			"filename": "d0_ipsc_atac.unstranded.bw",
+			"order": 30,
+			"format": "bigwig",
+			"type": "wig",
+			"color": "rgb(6, 218, 147)"
+		},
+		{
+			"url": "https://mitra.stanford.edu/engreitz/oak/Users/rosaxma/share/mitra/2408_EC_differentiation_2/Full_Bigwig/d2_meso_atac.unstranded.bw",
+			"name": "d2_meso_atac.unstranded.bw",
+			"filename": "d2_meso_atac.unstranded.bw",
+			"order": 31,
+			"format": "bigwig",
+			"type": "wig",
+			"color": "rgb(6, 218, 147)"
+		},
+		{
+			"url": "https://mitra.stanford.edu/engreitz/oak/Users/rosaxma/share/mitra/2408_EC_differentiation_2/Full_Bigwig/d4_ec_atac.unstranded.bw",
+			"name": "d4_ec_atac.unstranded.bw",
+			"filename": "d4_ec_atac.unstranded.bw",
+			"order": 32,
+			"format": "bigwig",
+			"type": "wig",
+			"color": "rgb(6, 218, 147)"
+		},
+		{
+			"id": "refseqAll",
+			"name": "Refseq All",
+			"url": "https://hgdownload.soe.ucsc.edu/goldenPath/hg38/database/ncbiRefSeq.txt.gz",
+			"format": "refgene",
+			"html": "https://www.ncbi.nlm.nih.gov/refseq/",
+			"infoURL": "https://www.ncbi.nlm.nih.gov/gene/?term=$$",
+			"order": 24,
+			"type": "annotation",
+			"height": 180
+		},
+		{
+			"url": "gs://250806_d0_250617_ec-large-scale/IGV/all_element_annotations_final.bed",
+			"name": "elements",
+			"filename": "all_element_annotations_final.bed",
+			"order": 33,
+			"format": "bed",
+			"type": "annotation",
+			"height": 70,
+			"color": "rgb(0, 0, 0)"
+		},
+		{
+			"url": "gs://250806_d0_250617_ec-large-scale/IGV/uniquely_mapped_guides_final.bed",
+			"name": "guides",
+			"filename": "uniquely_mapped_guides_final.bed",
+			"order": 34,
+			"format": "bed",
+			"type": "annotation",
+			"height": 70
+		},
+		{
+			"url": "gs://250806_d0_250617_ec-large-scale/IGV/sceptre_discovery_results_day0.bedpe",
+			"name": "sceptre_discovery_results_day0.bedpe",
+			"filename": "sceptre_discovery_results_day0.bedpe",
+			"order": 35,
+			"format": "bedpe",
+			"type": "interact",
+			"theta": 1.5707963267948966
+		},
+		{
+			"url": "gs://250806_d0_250617_ec-large-scale/IGV/sceptre_discovery_results_day2.bedpe",
+			"name": "sceptre_discovery_results_day2.bedpe",
+			"filename": "sceptre_discovery_results_day2.bedpe",
+			"order": 36,
+			"format": "bedpe",
+			"type": "interact",
+			"theta": 1.5707963267948966
+		},
+		{
+			"url": "gs://250806_d0_250617_ec-large-scale/IGV/sceptre_discovery_results_day4.bedpe",
+			"name": "sceptre_discovery_results_day4.bedpe",
+			"filename": "sceptre_discovery_results_day4.bedpe",
+			"order": 37,
+			"format": "bedpe",
+			"type": "interact",
+			"theta": 1.5707963267948966
+		}
+	]
+}

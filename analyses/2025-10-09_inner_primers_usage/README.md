@@ -15,7 +15,7 @@ The script uses an optimized dictionary lookup approach:
 ## Input files
 
 - `possorted_genome_bam.bam`: BAM file with the aligned reads (output of Cell Ranger)
-- `[metadata_genes_final.csv](../../metadata/metadata_genes_final.csv)`: CSV file with the intended target genes (column id: `intended_target_gene_id`) and their inner primers (column id: `inner_primer`) (output of `analyses/00-2025-10-08_create_gene_metadata/README.md`)
+- `[metadata_genes_final.csv](../../metadata/metadata_genes_final.csv)`: CSV file with the intended target genes (column id: `intended_target_gene_id`) and their inner primers (column id: `inner_primer`) (built by `analyses/2026-12-05_design_metadata`)
 
 ## Usage
 
