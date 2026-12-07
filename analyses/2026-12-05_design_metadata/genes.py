@@ -89,7 +89,7 @@ def search(TRANSCRIPTS_V43, ahocorasick, gzip, pd, raw):
         for _inner in {m for _, m in _automaton.iter(_seq)}:
             if _outer_of[_inner] in _seq:
                 _rows.append({"inner_primer": _inner, "gene_id": _f[1].split(".")[0],
-                              "gene_symbol": _f[5], "gene_type": _f[7], "transcript_id": _f[0]})
+                              "gene_symbol": _f[5], "transcript_type": _f[7], "transcript_id": _f[0]})
     hits = pd.DataFrame(_rows)
     hit_genes = hits.drop_duplicates(["inner_primer", "gene_id"])
     return (hit_genes,)
@@ -129,7 +129,7 @@ def mapping(hit_genes, pd, raw):
             "intended_target_gene_id": _gene["gene_id"],
             "intended_target_gene_symbol": _gene["gene_symbol"],
             "also_hits_gene_ids": ";".join(sorted(_others["gene_id"])),
-            "also_hits": ";".join(f"{s} ({t})" for s, t in sorted(zip(_others["gene_symbol"], _others["gene_type"]))),
+            "also_hits": ";".join(f"{s} ({t})" for s, t in sorted(zip(_others["gene_symbol"], _others["transcript_type"]))),
         })
     mapped = pd.DataFrame(_rows)
 
