@@ -12,13 +12,13 @@ From this folder, in the repository's pixi environment (root `pixi.toml`):
 ```sh
 pixi install
 pixi run marimo edit build_gene_metadata.py   # or `pixi run python build_gene_metadata.py`: ~10 s, GENCODE v43
-pixi run python build_elements.py             # ~1 min: needs the genes file
+pixi run marimo edit build_elements.py        # or `pixi run python build_elements.py`: ~1 min, needs the genes file
 ```
 
 Both start by checking every original against `legacy.md5` and every reference file
 (chain, GENCODE) against `references.md5`, and stop if one changed.
 Outputs go to `results/2026-12-05_design_metadata/`: the loci at its root, the rest in `genes/` and
-`elements/`. `metadata/` links to them. Nothing intermediate is written.
+`elements/`. Only `genes/` is linked from `metadata/` for now. Nothing intermediate is written.
 
 ## Outputs
 
@@ -27,10 +27,10 @@ Outputs go to `results/2026-12-05_design_metadata/`: the loci at its root, the r
 | `genes/metadata_genes_final.tsv` | 296 primer pairs | the target genes in GENCODE v43, by `build_gene_metadata.py`: primers, gene label, index gene, other genes a pair also hits |
 | `genes/figures/gene_labels.{pdf,svg,png}` | | target genes by gene label (paper style), with its source-data CSV |
 | `ec_screen_16_loci_2mb_locus.bed`, `…_info.tsv` | 16 | the loci, by `build_elements.py`, with the genes file's renames |
-| `elements/design_elements.tsv` | 4,374 | by `design_role`: 3,939 `peak` (one per peak per day, unmerged), 409 `tss_targeting`, 26 `validated_enhancer` |
-| `elements/positive_control_pairs.tsv` | 325 | design element × target gene, from earlier studies or by design intent |
+| `elements/design_elements_raw.tsv` | 4,374 | by `design_role`: 3,939 `peak` (one per peak per day, unmerged), 409 `tss_targeting`, 26 `validated_enhancer` |
+| `elements/positive_control_pairs_raw.tsv` | 325 | design element × target gene, from earlier studies or by design intent |
 
-`design_elements.tsv`: `chrom`/`start`/`end` are BED (start counted from 0). `element_id` is
+`design_elements_raw.tsv`: `chrom`/`start`/`end` are BED (start counted from 0). `element_id` is
 `chr:start+1-end`, so pasting it into a genome browser shows exactly the BED window, with
 `_dayN` on peaks and `_GENE` on TSS-targeting elements. `coordinates_from` is `hg38`
 (as given), `hg19_liftover` (UCSC liftOver, hg19ToHg38 chain) or `gencode_v43_tss`.
@@ -41,7 +41,7 @@ pairs files call `intended_target_gene_*`.
 and validated enhancers a region that lifts onto it, for TSS-targeting elements a
 `<GENE>_TSS_N` set. It uses library labels, never guide alignments.
 
-`positive_control_pairs.tsv`: `source` is the label in the original file
+`positive_control_pairs_raw.tsv`: `source` is the label in the original file
 (`WTC11_random_DCTAP_screen`, `Pilot_EC_TAPseq`) or `tss_targeting` for a TSS-targeting element
 paired with its intended gene, listed only when that gene is read out. Several sources for one
 pair are joined with `;`.

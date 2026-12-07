@@ -20,8 +20,8 @@ def windows(df):
 
 
 def main(hand: Path, v3: Path) -> int:
-    e = pd.read_csv(ELEMENTS_OUT / "design_elements.tsv", sep="\t")
-    pairs = pd.read_csv(ELEMENTS_OUT / "positive_control_pairs.tsv", sep="\t")
+    e = pd.read_csv(ELEMENTS_OUT / "design_elements_raw.tsv", sep="\t")
+    pairs = pd.read_csv(ELEMENTS_OUT / "positive_control_pairs_raw.tsv", sep="\t")
     t = e[e.design_role == "tss_targeting"]
     failed = False
 
