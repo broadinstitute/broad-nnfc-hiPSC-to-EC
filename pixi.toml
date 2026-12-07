@@ -1,28 +1,38 @@
 [workspace]
-name = "pysceptre-days"
-channels = ["conda-forge"]
+name = "hiPSC-to-EC"
+channels = ["conda-forge", "bioconda"]
 # macOS 14 makes numpy and scipy resolve to their Accelerate wheels. numpy
 # 2.5.5's macOS 11 wheel (OpenBLAS 0.3.34) gives wrong matmuls when called
 # from several threads at once, which pysceptre does with n_jobs > 1:
 # broadinstitute/pysceptre#8.
 platforms = [{ name = "osx-arm64-macos14", platform = "osx-arm64", macos = "14.0" }, "linux-64"]
 
+# Only what PyPI lacks comes from conda: a conda pandas would pull in conda
+# numpy and undo the Accelerate wheels above.
 [dependencies]
 python = "3.13.*"
+ucsc-liftover = "*"
 
 # The notebooks' PEP 723 headers pin the same versions: change them together.
 [pypi-dependencies]
 anndata = "==0.13.4"
+crispr-analysis-utils = { git = "https://github.com/EngreitzLab/crispr-analysis-utils", rev = "6e75a186e32ebcf479b8fc5d4440ea8610848c7d" }
+edgepython = "==0.5.1"
+h5py = ">=3.12.0"
 ihw-py = { git = "https://github.com/broadinstitute/pyIHW.git", rev = "5cff71403f1e21d602d014537b83dc32fcfa8a09" }
-marimo = ">=0.25.2"
+jupyter-scatter = "==1.0.1"
+marimo = ">=0.26.1,<0.27"
 matplotlib = "==3.11.2"
 mudata = "==0.4.1"
 numpy = "==2.5.5"
 pandas = "==3.1.1"
+pyahocorasick = ">=2.3.1,<3"
 pysceptre = { version = "==0.6.0", extras = ["fast", "io"] }
 scipy = "==1.18.1"
+# figures in the economist-design house style; the skill's repo (no remote) cloned next to this one
+econstyle = { path = "../economist-design-skill/skills/economist-design", editable = false }
 
 [tasks]
+# Run from the notebook's folder: `pixi run edit day0_qc.py`.
 # --no-sandbox: use this environment, not the uv one the PEP 723 header describes.
-# Name the notebook after the task: `pixi run edit day0_pysceptre.py`.
-edit = "marimo edit --no-sandbox"
+edit = "cd $INIT_CWD && marimo edit --no-sandbox"

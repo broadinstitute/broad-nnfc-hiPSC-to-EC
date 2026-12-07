@@ -33,7 +33,7 @@ day 0's pairwise QC cuts and IHW settings, so the days compare.
 
 ## Install and run
 
-Install [pixi](https://pixi.sh), then run this from this folder:
+Install [pixi](https://pixi.sh), then run this from this folder (one environment, at the repository root, serves every analysis):
 
 ```sh
 pixi install
@@ -41,8 +41,8 @@ pixi run edit day0_pysceptre.py
 ```
 
 Or, without pixi, `uvx marimo edit --sandbox day0_pysceptre.py`, which reads the
-pins from the notebook's PEP 723 header. Change `pixi.toml` and that header
-together.
+pins from the notebook's PEP 723 header. Change the root `pixi.toml` and that
+header together.
 
 To run a day from the command line and keep its outputs:
 

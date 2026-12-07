@@ -6,6 +6,8 @@ replicates.
 
 ## Run
 
+From this folder, in the repository's pixi environment (root `pixi.toml`):
+
 ```sh
 pixi install
 pixi run python build_counts.py    # a few minutes: reads the three QC outputs

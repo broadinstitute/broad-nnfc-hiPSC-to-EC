@@ -12,13 +12,13 @@ the hiPSC-to-EC screen with pysceptre. It covers:
 
 ## Install
 
-Install [pixi](https://pixi.sh), then run this from this folder:
+Install [pixi](https://pixi.sh), then run this anywhere in the repository:
 
 ```sh
 pixi install
 ```
 
-This builds the environment from `pixi.lock`, which is locked for macOS on Apple
+This builds the repository's shared environment from its root `pixi.lock`, which is locked for macOS on Apple
 silicon and Linux x86-64. Python 3.13 comes from conda-forge; pysceptre 0.6.0
 and the other packages come from PyPI, at the versions the notebook's own
 header pins.
@@ -26,18 +26,18 @@ header pins.
 ## Run
 
 ```sh
-pixi run edit
+pixi run edit pysceptre-tutorial-engreitzlab.py
 ```
 
 This opens the notebook in the browser. Extra marimo flags go after the task,
-for example `pixi run edit --headless --port 2720` on a remote machine.
+for example `pixi run edit pysceptre-tutorial-engreitzlab.py --headless --port 2720` on a remote machine.
 
 The first run downloads `day0_pass_qc.h5mu` (1.0 GB) into `data/` and checks
 its md5. Later runs read that local copy. `data/` is gitignored.
 
 You can also run the notebook without pixi, using
 `uvx marimo edit --sandbox pysceptre-tutorial-engreitzlab.py`. It reads the
-same pins from the notebook's PEP 723 header, so change `pixi.toml` and that
+same pins from the notebook's PEP 723 header, so change the root `pixi.toml` and that
 header together.
 
 ## Settings

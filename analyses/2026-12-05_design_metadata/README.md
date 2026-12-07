@@ -7,6 +7,8 @@ design elements record intent only, and nothing here depends on where guides map
 
 ## Run
 
+From this folder, in the repository's pixi environment (root `pixi.toml`):
+
 ```sh
 pixi install
 pixi run marimo edit build_gene_metadata.py   # or `pixi run python build_gene_metadata.py`: ~10 s, GENCODE v43

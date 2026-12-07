@@ -29,7 +29,7 @@ differ.
 
 ## Install
 
-Install [pixi](https://pixi.sh), then run this from this folder:
+Install [pixi](https://pixi.sh), then run this anywhere in the repository (one environment, at the root, serves every analysis):
 
 ```sh
 pixi install
@@ -50,8 +50,8 @@ The notebook reads the day object and
 nothing is downloaded.
 
 You can also run it without pixi, with `uvx marimo edit --sandbox day0_qc.py`,
-which reads the pins from the notebook's PEP 723 header. Change `pixi.toml` and
-that header together.
+which reads the pins from the notebook's PEP 723 header. Change the root `pixi.toml`
+and that header together.
 
 ## Settings
 
