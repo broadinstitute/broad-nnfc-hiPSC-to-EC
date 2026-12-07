@@ -36,3 +36,7 @@ econstyle = { path = "../economist-design-skill/skills/economist-design", editab
 # Run from the notebook's folder: `pixi run edit day0_qc.py`.
 # --no-sandbox: use this environment, not the uv one the PEP 723 header describes.
 edit = "cd $INIT_CWD && marimo edit --no-sandbox"
+
+# helpers the notebooks share (plots, guide and RNA QC), importable as `hipsc_ec` from any folder
+[activation.env]
+PYTHONPATH = "$PIXI_PROJECT_ROOT/src"

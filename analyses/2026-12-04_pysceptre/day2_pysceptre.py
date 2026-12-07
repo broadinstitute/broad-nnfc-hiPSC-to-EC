@@ -2684,638 +2684,72 @@ def md_helpers(mo):
 
 
 @app.cell
-def cells_per_plot_fn(matplotlib, np, plt):
-    def plot_cells_per(cells, unit="guide", bin_width=2, cap=None, title="", subtitle=""):
-        """Histogram of cells per guide or per element, with the median; values past `cap` share the last bar."""
-        blue, grey, gridline = "#006BA2", "#758D99", "#B7C6CF"
-        cells = np.asarray(cells)
-        top = cap if cap is not None else cells.max()
-        edges = bin_width * np.arange(top // bin_width + 2)
-        fig, ax = plt.subplots(figsize=(7.5, 3.6))
-        fig.subplots_adjust(left=0.11, right=0.95, bottom=0.15, top=0.76)
-        heights, _, bars = ax.hist(
-            np.minimum(cells, top), bins=edges, color=blue, linewidth=0
-        )
-        ax.set(xlim=(0, edges[-1]), ylim=(0, heights.max() * 1.2))
-        ax.set(xlabel=f"Cells assigned to the {unit}", ylabel=f"{unit.capitalize()}s")
-        if cap is not None and (over := int((cells >= cap).sum())):
-            bars[-1].set_color(grey)
-            ax.annotate(
-                f"{over:,} at {cap:,}+", (edges[-1], heights[-1]), xytext=(0, 3),
-                textcoords="offset points", ha="right", fontsize=8, color="0.3",
-            )
-        median = np.median(cells)
-        ax.axvline(median, ymax=1 / 1.2 + 0.08, color="0.1", linewidth=1)
-        ax.annotate(
-            f"median {median:,.0f} cells", (median, 1), xycoords=("data", "axes fraction"),
-            xytext=(4, -9), textcoords="offset points", fontsize=8, color="0.1",
-        )
-        for axis in (ax.xaxis, ax.yaxis):
-            axis.set_major_formatter(matplotlib.ticker.FuncFormatter(lambda v, _: f"{v:,.0f}"))
-        ax.grid(axis="y", linewidth=0.5, color=gridline)
-        ax.grid(axis="x", visible=False)
-        ax.spines[["top", "right", "left"]].set_visible(False)
-        ax.tick_params(axis="y", length=0)
-        fig.text(0.11, 0.93, title, fontsize=13, fontweight="bold", ha="left")
-        fig.text(0.11, 0.875, subtitle, fontsize=9.5, color="0.3", ha="left")
-        return fig
-
+def cells_per_plot_fn():
+    from hipsc_ec.guide_qc import plot_cells_per
 
     return (plot_cells_per,)
 
 
 @app.cell
-def pairs_fn(np):
-    def pair_table(pairs, pair_type, elements, readout_genes):
-        """Label element-gene pairs and add the gene's symbol and the element's distance to its TSS.
-
-        `pairs` holds `grna_target` (an `elements` id) and `response_id` (a readout gene id).
-        The distance runs from the element's midpoint to the TSS, in the gene's orientation:
-        negative is upstream.
-        """
-        out = (
-            pairs[["grna_target", "response_id"]]
-            .join(elements[["start", "end", "genomic_element"]], on="grna_target")
-            .join(readout_genes[["symbol", "gene_tss", "gene_strand"]], on="response_id")
-        )
-        out["distance_to_tss"] = np.where(out["gene_strand"] == "-", -1, 1) * (
-            (out["start"] + out["end"]) // 2 - out["gene_tss"]
-        )
-        return (
-            out.assign(pair_type=pair_type)
-            .rename(columns={"symbol": "gene_symbol"})
-            [["grna_target", "response_id", "gene_symbol", "pair_type", "genomic_element", "distance_to_tss"]]
-            .reset_index(drop=True)
-        )
-
+def pairs_fn():
+    from hipsc_ec.guide_qc import pair_table
 
     return (pair_table,)
 
 
 @app.cell
-def guide_qc_fns(matplotlib, np, pd, plt):
-    def house_style(ax, gridline="#B7C6CF"):
-        """Value gridlines only, no top/right/left spines."""
-        ax.grid(axis="y", linewidth=0.5, color=gridline)
-        ax.grid(axis="x", visible=False)
-        ax.spines[["top", "right", "left"]].set_visible(False)
-        ax.tick_params(axis="y", which="both", length=0)
-
-
-    def headline(fig, title, subtitle, left=0.11, top=0.93):
-        """Title (the finding) and subtitle (what is measured), left-aligned above the axes."""
-        fig.text(left, top, title, fontsize=13, fontweight="bold", ha="left")
-        fig.text(left, top - 0.055, subtitle, fontsize=9.5, color="0.3", ha="left")
-
-
-    def plot_depth(guides, gene_umis, cap=16, title="", subtitle=""):
-        """Median gene UMIs by guides assigned, relative to one-guide cells, against a doublet's 2."""
-        blue = "#006BA2"
-        frame = pd.DataFrame({"guides": np.minimum(guides, cap), "gene": gene_umis})
-        median = frame.groupby("guides")["gene"].median()
-        ratio = median / median.loc[1]
-        fig, ax = plt.subplots(figsize=(7.5, 3.6))
-        fig.subplots_adjust(left=0.11, right=0.93, bottom=0.15, top=0.76)
-        ax.axhline(2, color="0.1", linewidth=1, linestyle=(0, (4, 2)))
-        ax.annotate("a doublet: twice one cell's UMIs", (ratio.index[0], 2), xytext=(0, 4),
-                    textcoords="offset points", fontsize=8, color="0.1")
-        ax.plot(ratio.index, ratio.to_numpy(), color=blue, linewidth=2, marker="o", markersize=4)
-        ax.annotate(f"{ratio.iloc[-1]:.2f}×", (ratio.index[-1], ratio.iloc[-1]), xytext=(6, 0),
-                    textcoords="offset points", va="center", fontsize=9, color=blue, fontweight="bold")
-        ax.set_xticks(ratio.index, [str(v) for v in ratio.index[:-1]] + [f"{cap}+"])
-        ax.set(xlim=(ratio.index[0] - 0.5, cap + 0.5), ylim=(0, 2.3), xlabel="Guides assigned to the cell",
-               ylabel="Gene UMIs, × one-guide cells")
-        ax.yaxis.set_major_formatter(matplotlib.ticker.FuncFormatter(lambda v, _: f"{v:g}"))
-        ax.tick_params(axis="x", length=0, labelsize=8)
-        house_style(ax)
-        headline(fig, title, subtitle)
-        return fig
-
-
-    def calls_by_threshold(umis, top=200):
-        """Guide calls (counts at or above the threshold) for every threshold from 1 to `top`."""
-        tally = np.bincount(np.minimum(np.asarray(umis, dtype=np.int64), top + 1), minlength=top + 2)
-        at_least = tally[::-1].cumsum()[::-1]
-        return pd.Series(at_least[1 : top + 1], index=pd.RangeIndex(1, top + 1, name="threshold"), name="calls")
-
-
-    def plot_calls_by_threshold(calls, chosen, title="", subtitle=""):
-        """Guide calls against the threshold, from 2 UMIs, with the chosen threshold and the stretch from half to twice it."""
-        blue = "#006BA2"
-        calls = calls.loc[2:]
-        fig, ax = plt.subplots(figsize=(7.5, 3.6))
-        fig.subplots_adjust(left=0.11, right=0.95, bottom=0.15, top=0.76)
-        ax.axvspan(chosen / 2, chosen * 2, color="#E9EDF0", linewidth=0)
-        ax.plot(calls.index, calls.to_numpy() / 1e6, color=blue, linewidth=2)
-        ax.axvline(chosen, color="0.1", linewidth=1)
-        ax.annotate(f"{chosen:,.0f} UMIs: {calls.loc[int(chosen)] / 1e6:.2f}M calls", (chosen, 1),
-                    xycoords=("data", "axes fraction"), xytext=(4, -9), textcoords="offset points",
-                    fontsize=8, color="0.1")
-        ticks = [t for t in (2, 5, 10, 20, 50, 100, 200, 500) if t <= calls.index[-1]]
-        ax.set_xscale("log")
-        ax.set_xticks(ticks, [str(t) for t in ticks])
-        ax.xaxis.set_minor_locator(matplotlib.ticker.NullLocator())
-        ax.set(xlim=(2, calls.index[-1]), ylim=(0, calls.max() / 1e6 * 1.1),
-               xlabel="UMI threshold", ylabel="Guide calls, millions")
-        house_style(ax)
-        headline(fig, title, subtitle)
-        return fig
-
-
-    def plot_by_group(values, groups, bin_width=2, unit="", xlabel="", title="", subtitle=""):
-        """One histogram row per group, each as % of its own members, with its median."""
-        blue = "#006BA2"
-        values, groups = np.asarray(values), np.asarray(groups)
-        names = sorted(set(groups))
-        gap, row_height = 0.3, 0.75
-        height = 1.5 + (row_height + gap) * len(names)
-        bottom, top = 0.55 / height, 1 - 0.95 / height
-        axes_height = (height * (top - bottom) - gap * (len(names) - 1)) / len(names)
-        fig, axes = plt.subplots(len(names), 1, figsize=(7.5, height), sharex=True, sharey=True)
-        fig.subplots_adjust(left=0.11, right=0.95, bottom=bottom, top=top, hspace=gap / axes_height)
-        edges = bin_width * np.arange(values.max() // bin_width + 2)
-        tallest = 0
-        for ax, name in zip(axes, names):
-            part = values[groups == name]
-            heights, _, _ = ax.hist(part, bins=edges, weights=np.full(len(part), 100 / len(part)), color=blue, linewidth=0)
-            tallest = max(tallest, heights.max())
-            median = np.median(part)
-            ax.axvline(median, color="0.1", linewidth=1)
-            ax.annotate(f"median {median:,.0f}", (median, 1), xycoords=("data", "axes fraction"),
-                        xytext=(4, -9), textcoords="offset points", fontsize=8, color="0.1")
-            ax.set_title(f"{name} · {len(part):,} {unit}", loc="left", fontsize=9, color="0.3")
-            house_style(ax)
-        axes[0].set(xlim=(0, edges[-1]), ylim=(0, tallest * 1.3))
-        axes[-1].set_xlabel(xlabel)
-        fig.text(0.02, 0.5, "% of the row", rotation=90, va="center", fontsize=10)
-        fig.text(0.11, 1 - 0.3 / height, title, fontsize=13, fontweight="bold", ha="left")
-        fig.text(0.11, 1 - 0.52 / height, subtitle, fontsize=9.5, color="0.3", ha="left")
-        return fig
-
-
-    def plot_replicates(per_replicate, pairs, title="", subtitle=""):
-        """Each guide's UMIs in one replicate against another, log axes, one panel per pair; one dot per guide."""
-        blue = "#006BA2"
-        short = matplotlib.ticker.FuncFormatter(
-            lambda v, _: f"{v / 1e6:,.0f}M" if v >= 1e6 else f"{v / 1e3:,.0f}k" if v >= 1e3 else f"{v:,.0f}"
-        )
-        top = 10 ** np.ceil(np.log10(per_replicate.to_numpy().max()))
-        fig, axes = plt.subplots(1, len(pairs), figsize=(7.5, 4.4))
-        fig.subplots_adjust(left=0.11, right=0.95, bottom=0.13, top=0.78, wspace=0.35)
-        for ax, (a, b) in zip(np.atleast_1d(axes), pairs):
-            x, y = per_replicate[a].to_numpy(), per_replicate[b].to_numpy()
-            both = (x > 0) & (y > 0)
-            ax.scatter(x[both], y[both], s=2, color=blue, alpha=0.1, linewidths=0, rasterized=True)
-            r = np.corrcoef(np.log10(x[both]), np.log10(y[both]))[0, 1]
-            ax.set_title(f"r = {r:.2f} (log UMIs)", loc="left", fontsize=9, color="0.3")
-            ax.set(xscale="log", yscale="log", xlim=(1, top), ylim=(1, top), aspect="equal",
-                   xlabel=f"UMIs per guide, replicate {a}", ylabel=f"UMIs per guide, replicate {b}")
-            for axis in (ax.xaxis, ax.yaxis):
-                axis.set_major_locator(matplotlib.ticker.LogLocator(base=100))
-                axis.set_major_formatter(short)
-                axis.set_minor_locator(matplotlib.ticker.NullLocator())
-            ax.spines[["top", "right"]].set_visible(False)
-        fig.text(0.11, 0.94, title, fontsize=13, fontweight="bold", ha="left")
-        fig.text(0.11, 0.895, subtitle, fontsize=9.5, color="0.3", ha="left")
-        return fig
-
-
-    def plot_one_channel(observed, expected, title="", subtitle=""):
-        """Share of identical-guide groups with every cell in one channel, observed and expected from channel sizes."""
-        blue, grey = "#006BA2", "#B7C6CF"
-        fig, ax = plt.subplots(figsize=(7.5, 2.6))
-        fig.subplots_adjust(left=0.31, right=0.93, bottom=0.2, top=0.66)
-        values = [100 * expected, 100 * observed]
-        ax.barh(["Expected from channel sizes", "Observed"], values, color=[grey, blue], height=0.6)
-        for y, v in enumerate(values):
-            ax.annotate(f"{v:.0f}%", (v, y), xytext=(4, 0), textcoords="offset points", va="center", fontsize=10)
-        ax.set(xlim=(0, 100), xlabel="Groups with all their cells in one channel, %")
-        ax.grid(axis="x", linewidth=0.5, color="#B7C6CF")
-        ax.grid(axis="y", visible=False)
-        ax.spines[["top", "right", "left"]].set_visible(False)
-        ax.tick_params(axis="y", length=0)
-        headline(fig, title, subtitle, left=0.02, top=0.9)
-        return fig
-
+def guide_qc_fns():
+    from hipsc_ec.guide_qc import calls_by_threshold, plot_by_group, plot_calls_by_threshold, plot_depth, plot_one_channel, plot_replicates
+    from hipsc_ec.style import headline, house_style
 
     return headline, house_style
 
 
 @app.cell
-def pairwise_qc_plot_fn(headline, house_style, matplotlib, plt):
-    def plot_pairwise_qc(pairs, trt_cut, cntrl_cut, title="", subtitle=""):
-        """Each pair's treated against control cells with a nonzero count of its gene, log scales, the cuts dashed."""
-        fig, ax = plt.subplots(figsize=(7.5, 5.4))
-        fig.subplots_adjust(left=0.13, right=0.95, bottom=0.11, top=0.78)
-        for passed, colour, label, alpha in ((True, "#006BA2", "pass", 0.25), (False, "#A81829", "fail", 0.9)):
-            sub = pairs[pairs["pass_qc"] == passed]
-            ax.scatter(
-                sub["n_nonzero_trt"], sub["n_nonzero_cntrl"], s=5, color=colour, alpha=alpha,
-                linewidths=0, rasterized=True, clip_on=False, zorder=3, label=f"{label}: {len(sub):,} pairs",
-            )
-        for line in (ax.axvline(trt_cut), ax.axhline(cntrl_cut)):
-            line.set(color="0.1", linewidth=1, linestyle=(0, (4, 2)))
-        for set_scale in (ax.set_xscale, ax.set_yscale):
-            set_scale("symlog", linthresh=1, linscale=0.3)
-        ax.set_xlim(0, pairs["n_nonzero_trt"].max() * 1.5)
-        ax.set_ylim(0, pairs["n_nonzero_cntrl"].max() * 1.5)
-        count = matplotlib.ticker.FuncFormatter(lambda v, _: f"{v:,.0f}")
-        ax.xaxis.set_major_formatter(count)
-        ax.yaxis.set_major_formatter(count)
-        ax.set(xlabel="Treated cells with a nonzero count", ylabel="Control cells with a nonzero count")
-        ax.tick_params(labelsize=8)
-        house_style(ax)
-        ax.spines["left"].set_visible(True)
-        legend = ax.legend(loc="lower left", bbox_to_anchor=(0, 1.0), ncol=2, frameon=False, fontsize=9,
-                            markerscale=2.5, handletextpad=0.2, borderaxespad=0.3)
-        for handle in legend.legend_handles:
-            handle.set_alpha(1)
-        headline(fig, title, subtitle, left=0.13)
-        return fig
+def pairwise_qc_plot_fn():
+    from hipsc_ec.guide_qc import plot_pairwise_qc
 
     return (plot_pairwise_qc,)
 
 
 @app.cell
-def calibration_fns(np):
-    def guide_cells(guide_type, guides, assigned):
-        """Each guide of one type, with the positions of the cells it is assigned to."""
-        calls = assigned.tocsr()
-        rows = np.flatnonzero(guides["type"].astype(str).to_numpy() == guide_type)
-        return {guides.index[i]: calls.indices[calls.indptr[i] : calls.indptr[i + 1]] for i in rows}
+def calibration_fns():
+    from hipsc_ec.guide_qc import guide_cells
 
     return (guide_cells,)
 
 
 @app.cell
-def power_plot_fn(headline, house_style, np, plt):
-    def plot_powered_by_effect(
-        powered, totals=None, reference=None, reference_label="", legend_title="", title="", subtitle=""
-    ):
-        """Powered pairs against effect size, one line per ordered group, from none at no effect.
-
-        `powered`: one row per effect size (0 to 1), one column per group, counts of pairs.
-        `totals`: pairs per group; with `reference`, each group's dot there is labelled with its share.
-        """
-        # Okabe-Ito, warm to cool along the groups' order (yellow left out: too faint for a line on white),
-        # and each one's text tint, at least 4.5:1 on white
-        colours = ["#D55E00", "#E69F00", "#009E73", "#56B4E9", "#0072B2"]
-        tints = ["#C35500", "#9F6D00", "#008661", "#0E7DB0", "#0072B2"]
-        if powered.shape[1] > len(colours):
-            raise ValueError(f"At most {len(colours)} groups, not {powered.shape[1]}.")
-        effects = 100 * np.r_[0, powered.index.to_numpy(dtype=float)]
-        top = powered.to_numpy().max() * 1.1
-        fig, ax = plt.subplots(figsize=(7.5, 4.4))
-        fig.subplots_adjust(left=0.11, right=0.95, bottom=0.12, top=0.74)
-        if reference is not None:
-            ax.axvline(100 * reference, color="0.1", linewidth=1)
-            ax.annotate(reference_label, (100 * reference, 1), xycoords=("data", "axes fraction"),
-                        xytext=(4, -9), textcoords="offset points", fontsize=8, color="0.1")
-        # no pair is powered at no effect, where power is the test's own false-positive rate
-        for (name, counts), colour in zip(powered.items(), colours):
-            ax.plot(effects, np.r_[0, counts.to_numpy()] / 1e3, color=colour, linewidth=2, marker="o",
-                    markersize=4, markevery=slice(1, None), label=name)
-        if reference is not None and totals is not None:
-            # below and right of its dot; dots on the axis stack up its left side instead, lowest group lowest
-            stacked = 0
-            for (name, counts), tint in zip(powered.items(), tints):
-                count = counts.loc[reference]
-                share = count / totals.loc[name]
-                text = f"{share:.1%}" if 0 < share < 0.01 else f"{share:.0%}"
-                if count < 0.04 * top:
-                    offset, ha = (-5, 3 + 11 * stacked), "right"
-                    stacked += 1
-                else:
-                    offset, ha = (5, -12), "left"
-                ax.annotate(text, (100 * reference, count / 1e3), xytext=offset, textcoords="offset points",
-                            ha=ha, fontsize=8.5, fontweight="bold", color=tint)
-        ax.set_xticks(effects, [f"{e:g}" for e in effects])
-        ax.set(xlim=(0, effects[-1] * 1.02), ylim=(0, top / 1e3), xlabel="Negative effect (%)", ylabel="Pairs, thousands")
-        ax.tick_params(axis="x", length=0)
-        ax.legend(loc="lower left", bbox_to_anchor=(0, 1.03), ncol=powered.shape[1], frameon=False,
-                  fontsize=8.5, handlelength=1.6, columnspacing=1.4, title=legend_title, title_fontsize=8.5,
-                  alignment="left", borderaxespad=0, borderpad=0)
-        house_style(ax)
-        headline(fig, title, subtitle)
-        return fig
-
+def power_plot_fn():
+    from hipsc_ec.sceptre import plot_powered_by_effect
 
     return (plot_powered_by_effect,)
 
 
 @app.cell
-def hits_plot_fn(matplotlib, np, plt):
-    def plot_hits_by_class(hits, tested=None, title="", subtitle=""):
-        """Hits per class, negative effects leftward and positive rightward, each bar split by distance to the TSS.
-
-        `hits`: one row per hit, with categorical `pair_class` and `distance` and boolean `down`.
-        `tested`: pairs tested per class, printed under each class's name.
-        """
-        # Okabe-Ito, warm to cool from near to far, all at least 3:1 on white
-        colours = ["#D55E00", "#009E73", "#0072B2"]
-        gridline = "#B7C6CF"
-        distances = list(hits["distance"].cat.categories)
-        if len(distances) > len(colours):
-            raise ValueError(f"At most {len(colours)} distance bins, not {len(distances)}.")
-        counts = hits.groupby(["pair_class", "down", "distance"], observed=False).size()
-        classes = list(hits.groupby("pair_class", observed=False).size().sort_values(kind="stable").index)  # most hits on top
-        rows = np.arange(len(classes))
-        height = 2.0 + 0.55 * len(classes)
-        fig, ax = plt.subplots(figsize=(7.5, height))
-        fig.subplots_adjust(left=0.2, right=0.95, bottom=0.5 / height, top=1 - 1.4 / height)
-        widest = 0
-        for side, down in ((-1, True), (1, False)):
-            filled = np.zeros(len(classes))
-            for distance, colour in zip(distances, colours):
-                width = np.array([counts.loc[(c, down, distance)] for c in classes], dtype=float)
-                ax.barh(rows, side * width, left=side * filled, height=0.62, color=colour, linewidth=0,
-                        label=distance if down else None)
-                filled += width
-            widest = max(widest, filled.max())
-            for row, total in zip(rows, filled):
-                ax.annotate(f"{total:.0f}", (side * total, row), xytext=(4 * side, 0), textcoords="offset points",
-                            ha="left" if side > 0 else "right", va="center", fontsize=8.5, color="0.1")
-        limit = widest * 1.15
-        ax.axvline(0, color="0.1", linewidth=1)
-        ax.set_xlim(-limit, limit)
-        ax.xaxis.set_major_formatter(matplotlib.ticker.FuncFormatter(lambda v, _: f"{abs(v):g}"))
-        names = [f"{c}\n{tested[c]:,} tested" if tested is not None else c for c in classes]
-        ax.set_yticks(rows, names)
-        ax.set_ylim(-0.6, len(classes) - 0.4)
-        ax.set_xlabel("Hits")
-        ax.set_axisbelow(True)
-        ax.grid(axis="x", linewidth=0.5, color=gridline)
-        ax.grid(axis="y", visible=False)
-        ax.spines[["top", "right", "left", "bottom"]].set_visible(False)
-        ax.tick_params(axis="both", length=0)
-        ax.tick_params(axis="y", labelsize=8.5)
-        for x, text, ha in ((-0.02, "← Negative effect", "right"), (0.02, "Positive effect →", "left")):
-            ax.annotate(text, (0.5 + x, 1), xycoords="axes fraction", xytext=(0, 4), textcoords="offset points",
-                        ha=ha, va="bottom", fontsize=9, fontweight="bold", color="0.1")
-        ax.legend(loc="lower left", bbox_to_anchor=(-0.2 / 0.75 + 0.03 / 0.75, 1.1), ncol=len(distances), frameon=False,
-                  fontsize=8.5, handlelength=1.2, columnspacing=1.4, title="Distance to the TSS", title_fontsize=8.5,
-                  alignment="left", borderaxespad=0, borderpad=0)
-        fig.text(0.03, 1 - 0.3 / height, title, fontsize=13, fontweight="bold", ha="left")
-        fig.text(0.03, 1 - 0.55 / height, subtitle, fontsize=9.5, color="0.3", ha="left")
-        return fig
-
+def hits_plot_fn():
+    from hipsc_ec.sceptre import plot_hits_by_class
 
     return (plot_hits_by_class,)
 
 
 @app.cell
-def long_range_plot_fn(headline, house_style, matplotlib, np, pd, plt):
-    def links_vs_trans(by_distance):
-        """Per distance bin, cis links and how many of them the trans level accounts for, as counts.
-
-        `by_distance`: `run_specificity_check`'s `by_distance` table. The trans count of a bin is its tested
-        pairs times its matched trans rate; the links above it are the rest, with the bootstrap interval.
-        """
-        expected = by_distance["pairs"] * by_distance["background"]
-        above = (by_distance["links"] - expected).clip(lower=0)
-        return pd.DataFrame(
-            {
-                "tested pairs": by_distance["pairs"].to_numpy(),
-                "significant cis": by_distance["links"].to_numpy(),
-                "significant trans, expected": expected.round(3).to_numpy(),
-                "cis above the trans level": above.round(1).to_numpy(),
-                "above, 95% interval": [
-                    f"{max(n * lo, 0):.1f} to {n * hi:.1f}" if n > 0 else ""
-                    for n, lo, hi in zip(by_distance["links"], by_distance["above_lo"].fillna(0), by_distance["above_hi"].fillna(0))
-                ],
-            },
-            index=pd.Index(by_distance["distance_bin"].astype(str), name="distance to the TSS"),
-        )
-
-
-    def plot_links_vs_trans(counts, title="", subtitle=""):
-        """Per distance bin, the cis links stacked as above and within the trans level, beside the trans count.
-
-        `counts`: `links_vs_trans` output.
-        """
-        blue, vermillion, tint = "#0072B2", "#D55E00", "#C35500"  # Okabe-Ito; tint: vermillion text, 4.5:1
-        x = np.arange(len(counts))
-        links = counts["significant cis"].to_numpy(dtype=float)
-        trans = counts["significant trans, expected"].to_numpy(dtype=float)
-        within = np.minimum(trans, links)
-        width = 0.34
-        fig, ax = plt.subplots(figsize=(7.5, 4.4))
-        fig.subplots_adjust(left=0.11, right=0.95, bottom=0.14, top=0.74)
-        ax.bar(x - width / 2, within, width, color=vermillion, linewidth=0, label="Cis, within the trans level")
-        ax.bar(x - width / 2, links - within, width, bottom=within, color=blue, linewidth=0, label="Cis, above the trans level")
-        ax.bar(x + width / 2, trans, width, color=vermillion, linewidth=0, alpha=0.45,
-               label="Trans level: significant pairs expected")
-        top = max(links.max(), trans.max(), 1)
-        for xi, n, t in zip(x, links, trans):
-            ax.annotate(f"{n:.0f}", (xi - width / 2, n), xytext=(0, 3), textcoords="offset points", ha="center",
-                        fontsize=9, fontweight="bold", color="0.1")
-            label = "<0.1" if 0 < t < 0.05 else (f"{t:.1f}" if t < 10 else f"{t:.0f}")
-            ax.annotate(label, (xi + width / 2, t), xytext=(0, 3),
-                        textcoords="offset points", ha="center", fontsize=8.5, color=tint)
-        ax.set_xticks(x, [f"{b}\n{n:,} tested" for b, n in zip(counts.index, counts["tested pairs"])])
-        ax.set(xlim=(-0.6, len(counts) - 0.4), ylim=(0, top * 1.15), ylabel="Significant pairs")
-        ax.tick_params(axis="x", length=0, labelsize=8.5)
-        ax.yaxis.set_major_locator(matplotlib.ticker.MaxNLocator(integer=True))
-        handles, labels = ax.get_legend_handles_labels()
-        order = [1, 0, 2]  # blue first: the cis links above the trans level are the point
-        ax.legend([handles[i] for i in order], [labels[i] for i in order], loc="lower left", bbox_to_anchor=(0, 1.03), ncol=3, frameon=False, fontsize=8.5, handlelength=1.2,
-                  columnspacing=1.4, borderaxespad=0, borderpad=0)
-        house_style(ax)
-        headline(fig, title, subtitle)
-        return fig
-
+def long_range_plot_fn():
+    from hipsc_ec.sceptre import links_vs_trans, plot_links_vs_trans
 
     return links_vs_trans, plot_links_vs_trans
 
 
 @app.cell(hide_code=True)
-def ihw_plot_fn(np, plt):
-    def plot_ihw_weights(weights, labels, xlabel="", title="", subtitle=""):
-        """IHW's weight per stratum: each fold a thin grey line, their mean in blue, 1 (Benjamini-Hochberg's) in black.
-
-        `weights`: strata x folds, as `IHWResult.weights(levels_only=True)` returns it.
-        `labels`: one tick label per stratum.
-        """
-        strata = np.arange(len(weights))
-        height = 4.4
-        fig, ax = plt.subplots(figsize=(7.5, height))
-        fig.subplots_adjust(left=0.08, right=0.97, bottom=0.17, top=1 - 1.05 / height)
-        ax.axhline(1, color="0.1", linewidth=1, label="Benjamini-Hochberg, 1")
-        for fold, column in enumerate(weights.T):
-            ax.plot(strata, column, color="0.7", linewidth=0.8, marker="o", markersize=2.5,
-                    label="One fold" if fold == 0 else None)
-        ax.plot(strata, weights.mean(axis=1), color="#0072B2", linewidth=2, marker="o", markersize=4,
-                label="Mean of the folds")
-        ax.set_xticks(strata, labels)
-        ax.set_xlim(-0.6, len(strata) - 0.4)
-        ax.set_ylim(0, None)
-        ax.set_xlabel(xlabel, fontsize=9)
-        ax.set_axisbelow(True)
-        ax.grid(axis="y", linewidth=0.5, color="#B7C6CF")
-        ax.grid(axis="x", visible=False)
-        ax.spines[["top", "right", "left", "bottom"]].set_visible(False)
-        ax.tick_params(axis="both", length=0, labelsize=8.5)
-        ax.legend(loc="lower left", bbox_to_anchor=(0, 1.02), ncol=3, frameon=False, fontsize=8.5,
-                  handlelength=1.6, borderaxespad=0, borderpad=0)
-        fig.text(0.03, 1 - 0.3 / height, title, fontsize=13, fontweight="bold", ha="left")
-        fig.text(0.03, 1 - 0.55 / height, subtitle, fontsize=9.5, color="0.3", ha="left")
-        return fig
-
-
-    def plot_pvalues_by_stratum(pvalues, labels, bins=10, ncols=5, title="", subtitle=""):
-        """P-value counts per stratum in small multiples, each with the count a bin holds if every pair is null.
-
-        `pvalues`: one array per stratum.
-        `labels`: one panel title per stratum.
-        """
-        edges = np.linspace(0, 1, bins + 1)
-        counts = [np.histogram(p, edges)[0] for p in pvalues]
-        nrows = -(-len(pvalues) // ncols)
-        height = 1.3 + 1.25 * nrows
-        fig, axes = plt.subplots(nrows, ncols, figsize=(7.5, height), sharex=True, sharey=True, squeeze=False)
-        fig.subplots_adjust(left=0.08, right=0.97, bottom=0.45 / height, top=1 - 1.05 / height, hspace=0.55, wspace=0.15)
-        top = max(c.max() for c in counts) * 1.08
-        for ax, count, p, label in zip(axes.flat, counts, pvalues, labels):
-            ax.bar(edges[:-1], count, width=1 / bins, align="edge", color="#0072B2", linewidth=0)
-            ax.axhline(len(p) / bins, color="0.1", linewidth=1, linestyle=(0, (3, 2)))
-            ax.set_title(label, fontsize=8.5, loc="left", pad=3)
-            ax.set_xlim(0, 1)
-            ax.set_ylim(0, top)
-            ax.set_xticks([0, 0.5, 1], ["0", "0.5", "1"])
-            ax.set_axisbelow(True)
-            ax.grid(axis="y", linewidth=0.5, color="#B7C6CF")
-            ax.grid(axis="x", visible=False)
-            ax.spines[["top", "right", "left", "bottom"]].set_visible(False)
-            ax.tick_params(axis="both", length=0, labelsize=8.5)
-        for ax in axes.flat[len(pvalues):]:
-            ax.set_visible(False)
-        fig.text(0.03, 1 - 0.3 / height, title, fontsize=13, fontweight="bold", ha="left")
-        fig.text(0.03, 1 - 0.55 / height, subtitle, fontsize=9.5, color="0.3", ha="left")
-        return fig
-
-
-    def plot_hits_by_stratum(hits, labels, xlabel="", title="", subtitle=""):
-        """Hits per stratum, one bar per correction side by side, each numbered.
-
-        `hits`: one row per stratum, one column per correction (at most two), counts.
-        `labels`: one tick label per stratum.
-        """
-        # Okabe-Ito, both at least 3:1 on white
-        colours = ["#D55E00", "#0072B2"]
-        if hits.shape[1] > len(colours):
-            raise ValueError(f"At most {len(colours)} corrections, not {hits.shape[1]}.")
-        strata = np.arange(len(hits))
-        width = 0.4
-        height = 4.4
-        fig, ax = plt.subplots(figsize=(7.5, height))
-        fig.subplots_adjust(left=0.08, right=0.97, bottom=0.17, top=1 - 1.05 / height)
-        for i, ((name, count), colour) in enumerate(zip(hits.items(), colours)):
-            x = strata + (i - 0.5) * width
-            ax.bar(x, count, width=width, color=colour, linewidth=0, label=name)
-            for xi, n in zip(x, count):
-                if n:
-                    ax.annotate(f"{n:.0f}", (xi, n), xytext=(0, 2), textcoords="offset points", ha="center",
-                                va="bottom", fontsize=7, color="0.1")
-        ax.set_xticks(strata, labels)
-        ax.set_xlim(-0.6, len(strata) - 0.4)
-        ax.set_ylim(0, hits.to_numpy().max() * 1.1)
-        ax.set_xlabel(xlabel, fontsize=9)
-        ax.set_axisbelow(True)
-        ax.grid(axis="y", linewidth=0.5, color="#B7C6CF")
-        ax.grid(axis="x", visible=False)
-        ax.spines[["top", "right", "left", "bottom"]].set_visible(False)
-        ax.tick_params(axis="both", length=0, labelsize=8.5)
-        ax.legend(loc="lower left", bbox_to_anchor=(0, 1.02), ncol=hits.shape[1], frameon=False, fontsize=8.5,
-                  handlelength=1.2, borderaxespad=0, borderpad=0)
-        fig.text(0.03, 1 - 0.3 / height, title, fontsize=13, fontweight="bold", ha="left")
-        fig.text(0.03, 1 - 0.55 / height, subtitle, fontsize=9.5, color="0.3", ha="left")
-        return fig
-
+def ihw_plot_fn():
+    from hipsc_ec.sceptre import plot_hits_by_stratum, plot_ihw_weights, plot_pvalues_by_stratum
 
     return plot_hits_by_stratum, plot_ihw_weights, plot_pvalues_by_stratum
 
 
 @app.cell(hide_code=True)
-def trans_level_fn(np, pd, sparse):
-    def above_background_at_cutoffs(links, background, cutoff, link, *, distance_bins, n_bootstrap=2000, seed=None):
-        """pysceptre's `above_background_by_distance`, with each cis pair called at its own cutoff.
-
-        IHW calls each pair at its weight times one threshold. A pair's matched background is then its gene's
-        trans call rate at that pair's cutoff. With one cutoff for every pair this is pysceptre's function, draws
-        included.
-
-        `links`, `background`: `run_specificity_check`'s tables of the same names.
-        `cutoff`, `link`: per row of `links`, the nominal p-value it is called at, and whether it is a link.
-
-        Returns pysceptre's table: per bin `distance_bin`, `pairs`, `links`, then `cis_rate`, `background` and
-        `above`, each with `_lo` and `_hi` (the 2.5 and 97.5 percentiles of a bootstrap over elements).
-        """
-        import warnings
-
-        edges = np.asarray(distance_bins, dtype=float)
-        n_bins = edges.size - 1
-        elements = pd.Index(np.sort(links["grna_target"].unique()))
-        genes = pd.Index(np.sort(links["response_id"].unique()))
-        shape = (len(elements), len(genes))
-        rng = np.random.default_rng(seed)
-        weights = np.vstack(
-            [np.ones(len(elements)), rng.multinomial(len(elements), np.full(len(elements), 1.0 / len(elements)), n_bootstrap)]
-        ).astype(float)
-
-        def per_gene(rows, cols):
-            """Each draw's weighted count per gene of the (element, gene) entries given."""
-            return (sparse.csc_matrix((np.ones(rows.size), (rows, cols)), shape=shape).T @ weights.T).T
-
-        te = elements.get_indexer(background["grna_target"])
-        tg = genes.get_indexer(background["response_id"])
-        inside = (te >= 0) & (tg >= 0)
-        te, tg = te[inside], tg[inside]
-        p = background["p_value"].to_numpy(dtype=float)[inside]
-        down = background["log_2_fold_change"].to_numpy(dtype=float)[inside] < 0
-        tested = per_gene(te, tg)
-
-        ce = elements.get_indexer(links["grna_target"])
-        cg = genes.get_indexer(links["response_id"])
-        cb = pd.cut(links["distance"], edges, include_lowest=True, labels=False).to_numpy()
-        if np.isnan(cb).any():
-            raise ValueError(f"{int(np.isnan(cb).sum())} pair(s) have a distance outside distance_bins")
-        cb = cb.astype(int)
-        pairs_eb, links_eb = np.zeros((len(elements), n_bins)), np.zeros((len(elements), n_bins))
-        np.add.at(pairs_eb, (ce, cb), 1.0)
-        np.add.at(links_eb, (ce, cb), np.asarray(link, dtype=float))
-
-        cutoff = np.asarray(cutoff, dtype=float)
-        expected = np.zeros((weights.shape[0], n_bins))
-        for c in np.unique(cutoff):
-            # a trans test is a call at c as a cis pair is: p <= c with a negative effect
-            called = down & (p <= c)
-            with np.errstate(divide="ignore", invalid="ignore"):
-                rate = np.nan_to_num(per_gene(te[called], tg[called]) / tested)
-            rows = np.flatnonzero(cutoff == c)
-            for b in range(n_bins):
-                r = rows[cb[rows] == b]
-                expected[:, b] += (per_gene(ce[r], cg[r]) * rate).sum(axis=1)
-
-        n = weights @ pairs_eb
-        out = pd.DataFrame(
-            {
-                "distance_bin": [
-                    f"> {a / 1000:g} kb" if np.isinf(b) else f"{a / 1000:g} to {b / 1000:g} kb"
-                    for a, b in zip(edges[:-1], edges[1:])
-                ],
-                "pairs": pairs_eb.sum(0).astype(int),
-                "links": links_eb.sum(0).astype(int),
-            }
-        )
-        with np.errstate(divide="ignore", invalid="ignore"), warnings.catch_warnings():
-            # a bin no draw can estimate is NaN, as in pysceptre
-            warnings.simplefilter("ignore", RuntimeWarning)
-            cis, back = (weights @ links_eb) / n, expected / n
-            for name, d in (("cis_rate", cis), ("background", back), ("above", (cis - back) / cis)):
-                out[name] = d[0]
-                out[f"{name}_lo"], out[f"{name}_hi"] = np.nanpercentile(d[1:], [2.5, 97.5], axis=0)
-        return out
-
+def trans_level_fn():
+    from hipsc_ec.sceptre import above_background_at_cutoffs
 
     return (above_background_at_cutoffs,)
 
