@@ -41,6 +41,11 @@ and validated enhancers a region that lifts onto it, for TSS-targeting elements 
 paired with its intended gene, listed only when that gene is read out. Several sources for one
 pair are joined with `;`.
 
+`metadata_genes_final.csv` keeps its old `is_in_positive_control_pair` (27 genes), which means
+"listed as a positive control in the 2024 design". It is frozen so its readers stay reproducible
+and is not recomputed from `positive_control_pairs.tsv`, which pairs 246 genes because it also
+counts TSS-targeting elements with their intended gene. For the full set, use the pairs file.
+
 `gene_tss.tsv`: one 1 bp TSS each for the MANE Select transcript and for the 5'-most basic
 transcript, both BED. `lab_choice` says which of them `gencode.v43.protein_coding.TSS1bp.bed6`
 picked (`mane`, `basic_5prime`, `other_transcript`, `not_in_lab_file`), reading the lab's
