@@ -110,5 +110,6 @@ those were archived (`verify_against_hand_made.py <hand-made dir> <v3 results di
   why each peak was picked (selection category, locus). Not joined to the peaks yet.
 - **Target genes outside the loci**: 77. 71 are markers, housekeeping or positive-control genes.
   6 (ARHGAP23, SLC10A7, ZNF609, SUB1, HECTD1, ATAD1) are in a locus in the old loci file but have
-  their TSS outside its window.
+  their TSS 16-151 kb outside its window; `gene_tss.tsv` leaves their `locus` empty, and the
+  design's locus stays in the genes file's `locus_central_gene`.
 - Merging peaks, promoters and anything by guide set happens in boundary refinement, downstream.
