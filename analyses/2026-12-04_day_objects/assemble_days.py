@@ -14,7 +14,7 @@ floor each channel was cut at; the QC rules are added later as flags.
 - ``reference``: the GTF and genome.
 
 ``mod['guide'].uns`` carries the guide annotation and element mapping
-tables once, from the design folder.
+tables once, from `metadata/guide_metadata` and `metadata/guides`.
 
 Usage::
 
@@ -33,7 +33,7 @@ import pandas as pd
 
 REPO = Path(__file__).resolve().parents[2]
 OUT = REPO / "results" / "2026-12-04_day_objects"
-DESIGN = REPO / "results" / "2026-12-04_guide_design_v3"
+METADATA = REPO / "metadata"
 EXPECTED = {0: 36, 2: 35, 4: 39}
 CHANNEL_COLUMNS = ("replicate", "day", "chip", "batch", "channel", "sample", "channel_name")
 
@@ -65,10 +65,10 @@ def assemble(day: int, summary: pd.DataFrame):
     guide = ad.concat(guides, merge="same")
     guide.uns["guide_assignment"] = assignment
     guide.uns["annotation"] = pd.read_csv(
-        DESIGN / "annotations" / "guide_gene_annotation.tsv", sep="\t", dtype=str
+        METADATA / "guide_metadata" / "guide_gene_annotation.tsv", sep="\t", dtype=str
     )
     guide.uns["element_mapping"] = pd.read_csv(
-        DESIGN / "elements" / "guide_element_mapping.tsv", sep="\t", dtype=str
+        METADATA / "guides" / "guide_element_mapping.tsv", sep="\t", dtype=str
     )
 
     data = md.MuData({"gene": gene, "guide": guide})
