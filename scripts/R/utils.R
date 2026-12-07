@@ -27,9 +27,9 @@ palette_4_qual_soft <- c("#264653", "#2A9D8F", "#E9C46A", "#E76F51")
 #' @return Seurat object with RNA and optional gRNA assay.
 #' @examples
 #' obj <- read_10x_rna_grna("sample.h5", "Sample1")
-read_10x_rna_grna <- function(h5, sample_name, load_gRNA=TRUE) {
+read_10x_rna_grna <- function(h5, sample_name, use_names=FALSE, load_gRNA=TRUE) {
   # Read the HDF5 file using Seurat's Read10X_h5
-  x <- Seurat::Read10X_h5(h5, use.names = TRUE)
+  x <- Seurat::Read10X_h5(h5, use.names = use_names)
   
   # If x is nested by genome (list of lists), flatten one level
   if (is.list(x) && !inherits(x, "dgCMatrix") && all(vapply(x, is.list, logical(1)))) {
@@ -99,6 +99,53 @@ read_10x_grna <- function(h5, sample_name) {
   obj <- Seurat::RenameCells(obj, add.cell.id = sample_name)
   
   obj
+}
+
+
+# Read into sce
+library(DropletUtils)
+read_10x_rna_grna_sce <- function(h5, sample_name, load_gRNA = TRUE) {
+  sce <- DropletUtils::read10xCounts(
+    h5,
+    col.names = TRUE,
+    row.names = "id"
+  )
+  
+  # Prefix cell names
+  old_barcodes <- colnames(sce)
+  colnames(sce) <- paste(sample_name, old_barcodes, sep = "_")
+  
+  colData(sce)$sample <- sample_name
+  colData(sce)$orig.ident <- sample_name
+  colData(sce)$barcode <- old_barcodes
+  
+  # DropletUtils stores feature metadata here
+  feature_type <- rowData(sce)$Type
+  
+  rna_keep <- feature_type == "Gene Expression"
+  grna_keep <- feature_type %in% c(
+    "CRISPR Guide Capture",
+    "CRISPR Guides",
+    "CRISPR",
+    "Guide Capture"
+  )
+  
+  # Main RNA SCE
+  sce_rna <- sce[rna_keep, ]
+  
+  # Optional gRNA altExp
+  if (load_gRNA && any(grna_keep)) {
+    sce_grna <- sce[grna_keep, ]
+    
+    altExp(sce_rna, "gRNA") <- SingleCellExperiment(
+      assays = list(counts = counts(sce_grna)),
+      rowData = rowData(sce_grna)
+    )
+  } else {
+    message("No CRISPR/gRNA modality found in: ", h5)
+  }
+  
+  sce_rna
 }
 
 
