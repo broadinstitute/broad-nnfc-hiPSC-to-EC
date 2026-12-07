@@ -9,3 +9,8 @@ pandas = "2.3.*"
 ucsc-liftover = "*"
 marimo = ">=0.26.1,<0.27"
 pyahocorasick = ">=2.3.1,<3"
+matplotlib = ">=3.11.2,<4"
+
+[pypi-dependencies]
+# figures in the economist-design house style (paper mode); the skill's repo cloned next to this one
+econstyle = { path = "../../../economist-design-skill/skills/economist-design", editable = false }

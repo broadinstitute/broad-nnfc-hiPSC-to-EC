@@ -9,26 +9,24 @@ design elements record intent only, and nothing here depends on where guides map
 
 ```sh
 pixi install
-pixi run python build_genes.py      # ~1 min: primer matching against GENCODE v44 transcripts
-pixi run python build_elements.py   # ~1 min: needs build_genes.py's outputs
-pixi run marimo edit genes.py        # or `pixi run python genes.py`: ~7 s, GENCODE v43, writes target_genes.tsv
+pixi run marimo edit build_gene_metadata.py   # or `pixi run python build_gene_metadata.py`: ~10 s, GENCODE v43
+pixi run python build_elements.py             # ~1 min: needs the genes file
 ```
 
 Both start by checking every original against `legacy.md5` and every reference file
-(chain, GENCODE, the lab's TSS file) against `references.md5`, and stop if one changed.
-Outputs go to `results/2026-12-05_design_metadata/`; `metadata/` links to them.
+(chain, GENCODE) against `references.md5`, and stop if one changed.
+Outputs go to `results/2026-12-05_design_metadata/`: the loci at its root, the rest in `genes/` and
+`elements/`. `metadata/` links to them. Nothing intermediate is written.
 
 ## Outputs
 
 | file | rows | what |
 |---|---|---|
-| `metadata_genes_final.csv` | 296 primer pairs | the target genes; byte-identical to the file of `2025-10-08_create_gene_metadata` (check 2) |
-| `target_genes.tsv` | 296 primer pairs | the target genes in GENCODE v43, by `genes.py`: readout role, index gene, other genes a pair also hits; to replace `metadata_genes_final.csv` once accepted |
-| `ec_screen_16_loci_2mb_locus.bed`, `…_info.tsv` | 16 | the loci, with the gene renames that file always had |
-| `design_elements.tsv` | 4,374 | by `design_role`: 3,939 `peak` (one per peak per day, unmerged), 409 `tss_targeting`, 26 `validated_enhancer` |
-| `positive_control_pairs.tsv` | 325 | design element × target gene, from earlier studies or by design intent |
-| `gene_tss.tsv` | 722 | every gene the design names, plus every protein-coding or lncRNA gene whose TSS is inside a locus |
-| `intermediates/primer_matches.csv` | | every transcript an inner primer occurs in (identical to the old intermediate) |
+| `genes/metadata_genes_final.tsv` | 296 primer pairs | the target genes in GENCODE v43, by `build_gene_metadata.py`: primers, gene label, index gene, other genes a pair also hits |
+| `genes/figures/gene_labels.{pdf,svg,png}` | | target genes by gene label (paper style), with its source-data CSV |
+| `ec_screen_16_loci_2mb_locus.bed`, `…_info.tsv` | 16 | the loci, by `build_elements.py`, with the genes file's renames |
+| `elements/design_elements.tsv` | 4,374 | by `design_role`: 3,939 `peak` (one per peak per day, unmerged), 409 `tss_targeting`, 26 `validated_enhancer` |
+| `elements/positive_control_pairs.tsv` | 325 | design element × target gene, from earlier studies or by design intent |
 
 `design_elements.tsv`: `chrom`/`start`/`end` are BED (start counted from 0). `element_id` is
 `chr:start+1-end`, so pasting it into a genome browser shows exactly the BED window, with
@@ -46,19 +44,11 @@ and validated enhancers a region that lifts onto it, for TSS-targeting elements 
 paired with its intended gene, listed only when that gene is read out. Several sources for one
 pair are joined with `;`.
 
-`metadata_genes_final.csv` keeps its old `is_in_positive_control_pair` (27 genes), which means
-"listed as a positive control in the 2024 design". It is frozen so its readers stay reproducible
-and is not recomputed from `positive_control_pairs.tsv`, which pairs 248 genes because it also
-counts TSS-targeting elements with their intended gene. For the full set, use the pairs file.
+In `metadata_genes_final.tsv`, gene label `positive_control` (27 genes) means "added to the panel
+because of a positive-control pair". Being *in* a pair is the pairs file's job: it pairs 248 genes,
+because it also counts TSS-targeting elements with their intended gene.
 
-`gene_tss.tsv`: one 1 bp TSS each for the MANE Select transcript and for the 5'-most basic
-transcript, both BED. `lab_choice` says which of them `gencode.v43.protein_coding.TSS1bp.bed6`
-picked (`mane`, `basic_5prime`, `other_transcript`, `not_in_lab_file`), reading the lab's
-position as the boundary between two bases, one past the TSS. `locus` is the central gene of
-the locus whose window holds the TSS (MANE, else 5'-most basic).
-
-Gene IDs in the new tables are GENCODE v43 Ensembl IDs without version. The genes file keeps
-its v44 IDs with version, so strip the version to join.
+Gene IDs in every table are GENCODE v43 Ensembl IDs without version.
 
 ## How each element is made
 
@@ -80,14 +70,13 @@ its v44 IDs with version, so strip the version to join.
 The builds stop unless these hold:
 
 1. every original and reference file matches its md5;
-2. `metadata_genes_final.csv` is byte-identical to the old one;
+2. every primer pair maps to one v43 gene by the rule in `build_gene_metadata.py`, with exactly the 4 known renames;
 3. 3,788 peak intervals match a library region after liftOver and the 1 bp shift, 122 match
    none, and the 24 library regions that are no peak are all validated enhancers;
 5. liftOver of the validated pairs' `HG19` column gives their `HG38` column, 26 of 26;
 6. every pair names a design element and a read-out gene, and every promoter target in the guide
    library (`<GENE>_TSS_N`) has a TSS-targeting element;
-7. every gene symbol names exactly one GENCODE v43 gene (target genes named differently in v43 and
-   v44 are reported: none).
+7. every gene symbol names exactly one GENCODE v43 gene, and every target gene is in v43.
 
 Check 4 and the v3 half of check 6 compared the outputs with the hand-made files, once, before
 those were archived (`verify_against_hand_made.py <hand-made dir> <v3 results dir>`):
@@ -111,8 +100,6 @@ those were archived (`verify_against_hand_made.py <hand-made dir> <v3 results di
   `chr17:7403887-7404387_TMEM256`.
 - **Candidate regions**: `ec_screen_16_loci_all_peaks_all_clusters_for_guide_design.bed` records
   why each peak was picked (selection category, locus). Not joined to the peaks yet.
-- **Target genes outside the loci**: 77. 71 are markers, housekeeping or positive-control genes.
-  6 (ARHGAP23, SLC10A7, ZNF609, SUB1, HECTD1, ATAD1) are in a locus in the old loci file but have
-  their TSS 16-151 kb outside its window; `gene_tss.tsv` leaves their `locus` empty, and the
-  design's locus stays in the genes file's `locus_central_gene`.
+- **Readout locus genes with their TSS outside the 2 Mb window**: 6 (ARHGAP23, SLC10A7, ZNF609, SUB1,
+  HECTD1, ATAD1), 16-151 kb outside. Their locus is the design's, in `index_gene` of `metadata_genes_final.tsv`.
 - Merging peaks, promoters and anything by guide set happens in boundary refinement, downstream.

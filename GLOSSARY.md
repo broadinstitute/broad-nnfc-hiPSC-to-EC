@@ -78,9 +78,9 @@ _Avoid_: category, element type
 A gene read out by a TAP-seq primer pair.
 _Avoid_: readout gene, primer gene
 
-**Readout role**:
-Why a target gene is in the panel, exactly one per gene: a readout locus gene, a positive control (added because earlier studies paired it with an element), a housekeeping gene, or a marker of day 0, 2 or 4. A positive-control role is not the same as being in a positive control pair.
-_Avoid_: gene type, gene category
+**Gene label**:
+Why a target gene is in the panel, exactly one per gene: a readout locus gene, a positive control (added because earlier studies paired it with an element), a housekeeping gene, or a marker of day 0, 2 or 4. A positive-control label is not the same as being in a positive control pair.
+_Avoid_: readout role, role, annotation, gene type, gene category
 
 **Positive control pair**:
 A design element and a target gene that earlier studies showed, or the design intends, to be a regulatory pair: a validated enhancer with its gene, or a TSS-targeting element with its intended gene when that gene is read out. A design element or target gene that belongs to one is *in a positive control pair*.

@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from common import OUT, label
+from common import ELEMENTS_OUT, label
 
 BED6 = ["chrom", "start", "end", "c4", "c5", "c6"]
 
@@ -20,8 +20,8 @@ def windows(df):
 
 
 def main(hand: Path, v3: Path) -> int:
-    e = pd.read_csv(OUT / "design_elements.tsv", sep="\t")
-    pairs = pd.read_csv(OUT / "positive_control_pairs.tsv", sep="\t")
+    e = pd.read_csv(ELEMENTS_OUT / "design_elements.tsv", sep="\t")
+    pairs = pd.read_csv(ELEMENTS_OUT / "positive_control_pairs.tsv", sep="\t")
     t = e[e.design_role == "tss_targeting"]
     failed = False
 

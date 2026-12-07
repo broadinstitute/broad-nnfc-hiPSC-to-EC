@@ -1,8 +1,8 @@
-"""Original files -> design elements, positive control pairs and the gene TSS table.
+"""Original files -> loci, design elements and positive control pairs.
 
 Design elements record the design's intent only: no merging, no dedupe and nothing that
-depends on where guides map (docs/adr/0001). Run after build_genes.py, whose genes and
-loci files it reads: pixi run python build_elements.py
+depends on where guides map (docs/adr/0001). Run after build_gene_metadata.py, whose genes file
+it reads: pixi run python build_elements.py
 """
 
 import gzip
@@ -11,12 +11,11 @@ from collections import defaultdict
 
 import pandas as pd
 
-from common import GTF_V43, LAB_TSS, LEGACY, OUT, check_inputs, label, lift_hg19_to_hg38
+from common import ELEMENTS_OUT, GENES_OUT, GTF_V43, LEGACY, OUT, check_inputs, label, lift_hg19_to_hg38
 
 DAYS = {"d0_ipsc": "day0", "d2_meso": "day2", "d4_ec": "day4"}
 REGION = re.compile(r"^(chr[\w]+):(\d+)-(\d+)$")
 TSS_SUFFIX = re.compile(r"_TSS(_\d+)?$")
-GENE_TYPES_IN_LOCI = {"protein_coding", "lncRNA"}
 # symbols in the original files that GENCODE v43 names differently
 ALIASES = {"C5ORF22": "C5orf22", "WAPAL": "WAPL", "C4ORF51": "C4orf51", "KIAA1211": "CRACD",
            "H2AFV": "H2AZ2", "KIAA0100": "BLTP2", "CCDC151": "ODAD3", "VWA9": "INTS14"}
@@ -209,36 +208,28 @@ def positive_control_pairs(elements, validated, tss, target_ids, resolve):
     return df[["element_id", "intended_target_gene_id", "intended_target_gene_symbol", "source"]]
 
 
-# --- gene TSS table ----------------------------------------------------------------------
+# --- loci --------------------------------------------------------------------------------
 
-def gene_tss(gencode, design_ids, target_ids, loci):
-    g = gencode.copy()
-    g["locus"] = None
-    for chrom, s, e, central in loci.itertuples(index=False):
-        inside = (g.chrom == chrom) & g.tss.between(s, e - 1) & g.gene_type.isin(GENE_TYPES_IN_LOCI)
-        g.loc[inside, "locus"] = central
-    g = g[g.gene_id.isin(design_ids) | g.locus.notna()].copy()
+def split_join(value, mapping):
+    return ",".join(mapping.get(g, g) for g in value.split(",")) if pd.notna(value) else value
 
-    lab = pd.read_csv(LAB_TSS, sep="\t")
-    lab_pos = dict(zip(lab.Ensembl_ID, lab.start - 1))  # the lab writes the position between bases, one past the TSS
 
-    def choice(r):
-        pos = lab_pos.get(r.gene_id)
-        if pos is None:
-            return "not_in_lab_file"
-        return "mane" if pos == r.mane_tss else "basic_5prime" if pos == r.basic_tss else "other_transcript"
-
-    out = pd.DataFrame({
-        "gene_id": g.gene_id, "gene_symbol": g.gene_symbol, "gene_type": g.gene_type, "strand": g.strand,
-        "mane_chrom": g.chrom.where(g.mane_tss.notna()), "mane_start": g.mane_tss, "mane_end": g.mane_tss + 1,
-        "basic_chrom": g.chrom.where(g.basic_tss.notna()), "basic_start": g.basic_tss, "basic_end": g.basic_tss + 1,
-        "lab_choice": [choice(r) for r in g.itertuples()],
-        "locus": g.locus, "is_target_gene": g.gene_id.isin(target_ids),
-        "is_central_gene": g.gene_symbol.isin(set(loci.central)) & g.locus.eq(g.gene_symbol),
-    })
-    for c in ["mane_start", "mane_end", "basic_start", "basic_end"]:
-        out[c] = out[c].astype("Int64")
-    return out.sort_values(["gene_symbol"]).reset_index(drop=True)
+def write_loci(rename):
+    """The design's loci files, with the gene renames build_gene_metadata.py found."""
+    info = pd.read_csv(LEGACY / "ec_screen_16_loci_2mb_info_raw.tsv", sep="\t")
+    loci = pd.read_csv(LEGACY / "ec_screen_16_loci_2mb_locus_raw.bed", sep="\t", header=None,
+                       names=["chrom", "start", "end", "gene_symbol"])
+    info["central_gene"] = info["central_gene"].replace(rename)
+    for col in ["gene_names", "genes_above_tpm_ids", "ubiq_genes"]:
+        # shortcut: splits on "," as the original did, though these cells use ";", so only single-gene cells are renamed
+        info[col] = info[col].apply(split_join, mapping=rename)
+    loci["gene_symbol"] = loci["gene_symbol"].replace(rename)
+    info = info.rename(columns={
+        "locus": "central_gene_id", "central_gene": "central_gene_symbol", "gene_names": "locus_gene_symbols",
+        "genes_above_tpm_ids": "gene_above_tpm_symbols", "n_ubiq_genes": "n_ubiquitinous_genes",
+        "ubiq_genes": "ubiquitinous_gene_symbols"})
+    info.to_csv(OUT / "ec_screen_16_loci_2mb_info.tsv", sep="\t", index=False)
+    loci.to_csv(OUT / "ec_screen_16_loci_2mb_locus.bed", sep="\t", index=False, header=False)
 
 
 def main():
@@ -247,9 +238,10 @@ def main():
     resolve = resolver(gencode)
     library_regions, library_tss_genes = library()
 
-    genes = pd.read_csv(OUT / "metadata_genes_final.csv")
-    target_ids = set(genes.intended_target_gene_id.str.split(".").str[0])
-    loci = pd.read_csv(OUT / "ec_screen_16_loci_2mb_locus.bed", sep="\t", header=None, names=["chrom", "start", "end", "central"])
+    genes = pd.read_csv(GENES_OUT / "metadata_genes_final.tsv", sep="\t", dtype=str, keep_default_na=False)
+    target_ids = set(genes.intended_target_gene_id)
+    renamed = genes[genes.legacy_symbol != genes.intended_target_gene_symbol]
+    write_loci(dict(zip(renamed.legacy_symbol, renamed.intended_target_gene_symbol)))
 
     p, unmatched_sets = peaks(library_regions)
     v_el, validated = validated_enhancers(library_regions)
@@ -273,26 +265,16 @@ def main():
     for c in ["start", "end"]:
         elements[c] = elements[c].astype(int)
 
-    design_ids = target_ids | set(t.intended_gene_id) | set(pairs.intended_target_gene_id)
-    tss = gene_tss(gencode, design_ids, target_ids, loci)
-    missing = target_ids - set(tss.gene_id)
+    missing = target_ids - set(gencode.gene_id)
     if missing:
         raise SystemExit(f"check 7 failed: target genes missing from GENCODE v43: {sorted(missing)}")
-    # the genes file names target genes in GENCODE v44; report where v43 names them differently
-    v43_symbol = dict(zip(gencode.gene_id, gencode.gene_symbol))
-    renamed = sorted({f"{s} (v44) = {v43_symbol[i]} (v43)" for i, s in
-                      zip(genes.intended_target_gene_id.str.split(".").str[0], genes.intended_target_gene_symbol) if v43_symbol[i] != s})
-    print(f"target genes named differently in v43 and v44: {len(renamed)} {renamed}")
 
-    elements.to_csv(OUT / "design_elements.tsv", sep="\t", index=False)
-    pairs.to_csv(OUT / "positive_control_pairs.tsv", sep="\t", index=False)
-    tss.to_csv(OUT / "gene_tss.tsv", sep="\t", index=False)
+    ELEMENTS_OUT.mkdir(parents=True, exist_ok=True)
+    elements.to_csv(ELEMENTS_OUT / "design_elements.tsv", sep="\t", index=False)
+    pairs.to_csv(ELEMENTS_OUT / "positive_control_pairs.tsv", sep="\t", index=False)
     print(elements.design_role.value_counts().to_string())
     print(f"in the guide library: {elements.in_guide_library.sum()} of {len(elements)}")
     print(f"positive control pairs: {len(pairs)} ({pairs.source.value_counts().to_dict()})")
-    print(f"gene TSS table: {len(tss)} genes, {tss.locus.notna().sum()} inside a locus, lab choice {tss.lab_choice.value_counts().to_dict()}")
-    outside = tss[tss.is_target_gene & tss.locus.isna()]
-    print(f"target genes outside every locus: {len(outside)}")
 
 
 if __name__ == "__main__":

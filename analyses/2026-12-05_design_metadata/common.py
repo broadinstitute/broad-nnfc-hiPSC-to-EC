@@ -1,4 +1,4 @@
-"""Paths and checks shared by build_genes.py and build_elements.py."""
+"""Paths and checks shared by build_gene_metadata.py and build_elements.py."""
 
 import hashlib
 import subprocess
@@ -10,13 +10,13 @@ import pandas as pd
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
 LEGACY = REPO / "metadata" / "legacy"
-OUT = REPO / "results" / "2026-12-05_design_metadata"
+OUT = REPO / "results" / "2026-12-05_design_metadata"  # the loci; genes and elements in their own folders
+GENES_OUT = OUT / "genes"
+ELEMENTS_OUT = OUT / "elements"
 HOME = Path.home()
 CHAIN = HOME / "Annotations/HG19/hg19ToHg38.over.chain.gz"
 GTF_V43 = HOME / "Annotations/HG38/GENCODE/gencode.v43.primary_assembly.annotation.gtf.gz"
-TRANSCRIPTS_V44 = HOME / "Annotations/HG38/GENCODE/gencode.v44.transcripts.fa.bgz"
 TRANSCRIPTS_V43 = HOME / "Annotations/HG38/GENCODE/gencode.v43.transcripts.fa.gz"
-LAB_TSS = HOME / "Annotations/HG38/GENCODE/gencode.v43.protein_coding.TSS1bp.bed6"
 
 
 def md5(path: Path) -> str:
