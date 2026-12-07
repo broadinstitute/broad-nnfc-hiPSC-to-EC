@@ -5,7 +5,7 @@ A CRISPRi screen of candidate regulatory regions read out by targeted single-cel
 ## Samples
 
 **Channel**:
-One lane of a 10x chip loaded with cells of one replicate, day and batch; the unit of sequencing.
+One lane of a 10x chip loaded with cells of one replicate, day and batch; the unit of sequencing. In tables, `sample_id` and `sample` hold a channel's ID.
 _Avoid_: sample (alone), library
 
 **Sample sheet**:
