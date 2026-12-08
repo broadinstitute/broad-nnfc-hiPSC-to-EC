@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- The small elements still open in PEAK_DECISIONS: 6 whose neighbour is a call of the same day,
+     9 that only touch their neighbour. Regions - Import Regions on 2026-12-08_elements_to_review.bed
+     steps through them. Paths are relative to this file. -->
+<Session genome="hg38" locus="chr10:86917610-86918958" version="8">
+    <Resources>
+        <Resource path="https://mitra.stanford.edu/engreitz/oak/igv/hg38/scE2G/2025_0324_WTC11_EC/d0_ipsc/ATAC_norm.bw" type="bw"/>
+        <Resource path="../metadata/legacy/elements/d0_ipsc.300bp.regions.hg38.bed" type="bed"/>
+        <Resource path="https://mitra.stanford.edu/engreitz/oak/igv/hg38/scE2G/2025_0324_WTC11_EC/d2_meso/ATAC_norm.bw" type="bw"/>
+        <Resource path="../metadata/legacy/elements/d2_meso.300bp.regions.hg38.bed" type="bed"/>
+        <Resource path="https://mitra.stanford.edu/engreitz/oak/igv/hg38/scE2G/2025_0324_WTC11_EC/d4_ec/ATAC_norm.bw" type="bw"/>
+        <Resource path="../metadata/legacy/elements/d4_ec.300bp.regions.hg38.bed" type="bed"/>
+        <Resource path="../results/2026-12-07_guide_element_mapping/guides/elements.bed" type="bed"/>
+        <Resource path="../results/2026-12-07_guide_element_mapping/guides/guide_sites.bed" type="bed"/>
+        <Resource path="2026-12-08_elements_to_review.bed" type="bed"/>
+    </Resources>
+    <Panel height="800" name="DataPanel" width="1400">
+        <Track attributeKey="Day 0 ATAC" autoScale="true" clazz="org.broad.igv.track.DataSourceTrack" color="0,107,162" fontSize="10" height="50" id="https://mitra.stanford.edu/engreitz/oak/igv/hg38/scE2G/2025_0324_WTC11_EC/d0_ipsc/ATAC_norm.bw" name="Day 0 ATAC" renderer="BAR_CHART" visible="true" windowFunction="mean"/>
+        <Track attributeKey="Day 0 peaks" clazz="org.broad.igv.track.FeatureTrack" color="0,107,162" displayMode="EXPANDED" fontSize="10" id="../metadata/legacy/elements/d0_ipsc.300bp.regions.hg38.bed" name="Day 0 peaks (300 bp)" visible="true"/>
+        <Track attributeKey="Day 2 ATAC" autoScale="true" clazz="org.broad.igv.track.DataSourceTrack" color="60,191,204" fontSize="10" height="50" id="https://mitra.stanford.edu/engreitz/oak/igv/hg38/scE2G/2025_0324_WTC11_EC/d2_meso/ATAC_norm.bw" name="Day 2 ATAC" renderer="BAR_CHART" visible="true" windowFunction="mean"/>
+        <Track attributeKey="Day 2 peaks" clazz="org.broad.igv.track.FeatureTrack" color="60,191,204" displayMode="EXPANDED" fontSize="10" id="../metadata/legacy/elements/d2_meso.300bp.regions.hg38.bed" name="Day 2 peaks (300 bp)" visible="true"/>
+        <Track attributeKey="Day 4 ATAC" autoScale="true" clazz="org.broad.igv.track.DataSourceTrack" color="219,68,77" fontSize="10" height="50" id="https://mitra.stanford.edu/engreitz/oak/igv/hg38/scE2G/2025_0324_WTC11_EC/d4_ec/ATAC_norm.bw" name="Day 4 ATAC" renderer="BAR_CHART" visible="true" windowFunction="mean"/>
+        <Track attributeKey="Day 4 peaks" clazz="org.broad.igv.track.FeatureTrack" color="219,68,77" displayMode="EXPANDED" fontSize="10" id="../metadata/legacy/elements/d4_ec.300bp.regions.hg38.bed" name="Day 4 peaks (300 bp)" visible="true"/>
+        <Track attributeKey="Elements now" clazz="org.broad.igv.track.FeatureTrack" displayMode="EXPANDED" fontSize="10" id="../results/2026-12-07_guide_element_mapping/guides/elements.bed" name="Elements now" visible="true"/>
+        <Track attributeKey="Guide sites" clazz="org.broad.igv.track.FeatureTrack" displayMode="EXPANDED" fontSize="10" id="../results/2026-12-07_guide_element_mapping/guides/guide_sites.bed" name="Guide sites" visible="true"/>
+        <Track attributeKey="The 15 open cases" clazz="org.broad.igv.track.FeatureTrack" displayMode="EXPANDED" fontSize="10" id="2026-12-08_elements_to_review.bed" name="The 15 open cases" visible="true"/>
+    </Panel>
+    <Panel height="60" name="FeaturePanel" width="1400">
+        <Track attributeKey="Reference sequence" clazz="org.broad.igv.track.SequenceTrack" fontSize="10" id="Reference sequence" name="Reference sequence" visible="true"/>
+        <Track attributeKey="Refseq All" clazz="org.broad.igv.track.FeatureTrack" fontSize="10" id="https://hgdownload.soe.ucsc.edu/goldenPath/hg38/database/ncbiRefSeq.txt.gz" name="Refseq All" visible="true"/>
+    </Panel>
+</Session>

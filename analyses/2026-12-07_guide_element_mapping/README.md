@@ -33,9 +33,22 @@ step 8, was archived on 2026-12-07 in `~/GitHub/broad-nnfc-hiPSC-to-EC_archive/2
 3. **Tiers.** Every guide gets a *guide label* (region set, TSS set, safe-targeting, negative control) and a *guide tier* (targeting, safe-targeting = outside every locus and on no design element, guide cluster, stray guide, non-targeting). A *guide cluster* is ≥2 guides in a locus, on no design element, with sites ≤300 bp apart; a *stray guide* is a lone one.
 4. **Review.** A guide is reviewed when its label and tier disagree: 147 guides on v3's alignment (31 labelled safe-targeting inside a locus; 31 + 68 TSS-set guides on no design element; 14 region-set, 2 TSS-set and 1 safe-targeting guide that map nowhere). Each case shows its guide sets, its guide count against the 15 designed per element, and what it is near (it may be a missed positive control). The user decides case by case; there is no automatic widening.
 5. **Decisions** live in a notebook constant, one line per case: key, decision (widen, new element, leave as is, …) and reason. A check stops the run when a flagged case has no decision, or when a decision names a case that is no longer flagged.
-6. **Elements**: the design elements with the decisions applied.
-7. **Element mapping** (Python API, in memory) of every guide site onto the elements.
-8. **Comparison with v3** — done once, on 2026-12-07, not kept in the notebook. Per guide, v3's
+6. **Peaks into elements.** Two peaks become one element only when they were called on *different days*
+   and share at least half of the shorter one: the same peak seen twice. Peaks of one day never merge,
+   and a chain of distinct peaks that merely touch stays apart. A merged element spans the union of its
+   peaks and is named for its days (`_day0_day2`).
+7. **The small-element review.** Splitting a chain can leave a peak with few guides. An element with
+   fewer than 10 guides *and* a neighbouring peak is reviewed in `PEAK_DECISIONS`, one line per element:
+   `join:<element id>` makes the two one element, named like an automatic merge, `keep` leaves it alone.
+   The notebook suggests `join` while the joined element stays within 25 guides, around the 15 designed.
+   An element that small with no neighbour is kept without a line. Clusters merged through a chain of
+   overlaps that still hold a barely-touching pair are listed for the same review.
+8. **Elements**: the design elements with both sets of decisions applied.
+9. **Element mapping** (Python API, in memory) of every guide site onto the elements. Elements overlap,
+   so a site can fall in two: it goes to the element holding its **PAM** (the 3 bp Cas9 must read), then
+   to the element most of the guides whose spacers overlap it sit on, then to the nearest element centre.
+   A site whose PAM no element holds keeps the element it overlaps most, as cau's IGVF export does.
+10. **Comparison with v3** — done once, on 2026-12-07, not kept in the notebook. Per guide, v3's
    `target_class` against ours, and whether the element each gives overlaps the other's (the ids cannot
    be compared: v3's elements came from its own combined file). After the fix below, **43,759 of 43,778
    guides agree on the class and 41,789 of 41,807 targeting guides land on an overlapping element; the
@@ -43,19 +56,24 @@ step 8, was archived on 2026-12-07 in `~/GitHub/broad-nnfc-hiPSC-to-EC_archive/2
    section 6 places by near-match. Nothing else differs. The comparison also caught a bug here: a guide
    with two exact sites, `Enhancers_27876`, was placed by element id instead of by cau's `best_site`,
    which is what says which of a guide's sites is the real one. The chooser follows `best_site` first.
-9. **Write** (last cell): `guide_element_mapping.tsv`.
+11. **Write** (last cell): `guide_element_mapping.tsv`.
 
 ## Output
 
 `guides/guide_element_mapping.tsv`: **one row per guide**, every guide of the feature reference exactly
-once (43,778). A guide on more than one element keeps the one it overlaps most, the element id breaking
-a tie, as cau's IGVF export does; `element_ids` holds all of them. A guide on no element is named by its
+once (43,778). A guide with a site in more than one element is given the one holding the site's PAM
+(step 9); `element_ids` holds every element it hit. A guide on no element is named by its
 tier, `safe_targeting` or `non_targeting`.
 
 - guide: `guide_id`, `spacer`, `guide_label`, `guide_set`, `guide_tier`
 - site: `chr`, `start`, `end`, `strand`, `locus`
 - evidence: `site_evidence` (`exact`, `near_match`, `no_site`), `mismatches`, `mismatch_at`, `has_pam`
 - element: `element_id`, `element_ids`, `element_category`, `target_class`
+
+The counts quoted here are from the run of 2026-12-07, before the merge rule changed; the notebook's
+own output is what is current. Annotation (`genomic_element`, `element_location`) is not done here but
+in `2026-12-07_igvf_guide_metadata`, on GENCODE v43 alone, as IGVF expects: a RefSeq-only transcript
+over an element, such as a predicted `XR_`, does not make it genic.
 
 `guides/elements.bed`: the elements after the review, coloured by design role.
 `guides/elements.tsv`: the same elements as a table, with `design_role`, `change`, `design_element_ids`

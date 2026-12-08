@@ -251,6 +251,73 @@ def tier_constants():
 
 
 @app.cell
+def assign_rule(SITE_KEY, pd):
+    # A guide's PAM is the 3 bp 3\' of its spacer: the part Cas9 must read before it cuts, so the element
+    # holding the PAM is the one the guide perturbs. Neighbouring elements overlap, so a site can fall in
+    # more than one, and this is the only rule that says which element it belongs to.
+    def assign_sites(hits, regions):
+        """One element per site. First the element holding the whole PAM; where two hold it, the element
+        most of the guides whose spacers overlap this one sit on; where those are silent or split, the
+        nearest element centre. A site whose PAM no element holds keeps the element it overlaps most."""
+        _where = regions.set_index("element_id")[["Start", "End"]]
+        _on = hits.loc[hits.element_id.fillna("").ne("")].join(_where, on="element_id").reset_index(drop=True)
+        _pam_start = _on.end.where(_on.strand == "+", _on.start - 3)
+        _on = _on.assign(pam_start=_pam_start, pam_end=_pam_start + 3)
+        _on = _on.assign(
+            whole_pam=(_on.pam_start >= _on.Start) & (_on.pam_end <= _on.End),
+            overlap=_on[["end", "End"]].min(axis=1) - _on[["start", "Start"]].max(axis=1),
+            to_centre=(((_on.Start + _on.End) - (_on.pam_start + _on.pam_end)) / 2).abs(),
+        )
+        _holders = _on.groupby(SITE_KEY).whole_pam.transform("sum")
+
+        # settled: one element holds the PAM, or none does and the site falls back on the overlap
+        _settled = (_on.loc[(_holders.eq(1) & _on.whole_pam) | _holders.eq(0)]
+                    .sort_values([*SITE_KEY, "overlap", "element_id"],
+                                 ascending=[True] * len(SITE_KEY) + [False, True])
+                    .drop_duplicates(SITE_KEY))
+        # only a site the PAM alone settled votes, never one that fell back on the overlap
+        _voters = _settled.loc[_settled.whole_pam, ["chr", "start", "end", "element_id"]]
+        _by_chrom = {_c: _f for _c, _f in _voters.groupby("chr")}
+
+        _broken = []
+        for _key, _candidates in _on.loc[_holders.gt(1) & _on.whole_pam].groupby(SITE_KEY, sort=False):
+            _near = _by_chrom.get(_key[1])
+            _votes = {}
+            if _near is not None:
+                _over = _near[(_near.start < _candidates.end.iloc[0]) & (_near.end > _candidates.start.iloc[0])]
+                _votes = _over.element_id[_over.element_id.isin(set(_candidates.element_id))].value_counts().to_dict()
+            _broken.append(_candidates.assign(votes=_candidates.element_id.map(_votes).fillna(0))
+                           .sort_values(["votes", "to_centre", "element_id"], ascending=[False, True, True])
+                           .index[0])  # the row itself, so the frame keeps its dtypes
+
+        _chosen = pd.concat([_settled, _on.loc[_broken]], ignore_index=True) if _broken else _settled
+        assigned_by = {"its PAM alone": int(_holders.eq(1).groupby([_on[c] for c in SITE_KEY]).any().sum()),
+                       "the spacers around it or the nearest centre": len(_broken),
+                       "overlap, its PAM in no element": int(_holders.eq(0).groupby([_on[c] for c in SITE_KEY]).any().sum())}
+        return (_chosen.drop(columns=["Start", "End", "pam_start", "pam_end", "whole_pam", "overlap", "to_centre"]),
+                assigned_by)
+
+    # the rule itself, on four elements that overlap the way real ones do: A and B share 40 bp, C and D
+    # the same 1 kb away. A step that stops working fails here, not somewhere downstream.
+    _t_regions = pd.DataFrame({"element_id": ["A", "B", "C", "D"], "Chromosome": "chrT",
+                               "Start": [0, 260, 1000, 1260], "End": [300, 560, 1300, 1560]})
+    _t_sites = pd.DataFrame(
+        [("tied", 277, 297, "+"), ("voter_a", 262, 282, "-"), ("voter_b1", 285, 305, "+"),
+         ("voter_b2", 290, 310, "+"), ("lone", 1277, 1297, "+"), ("edge", 250, 270, "+")],
+        columns=["guide_id", "start", "end", "strand"]).assign(chr="chrT")
+    _t_hits = _t_sites.merge(_t_regions, how="cross")
+    _t_hits = _t_hits[(_t_hits.start < _t_hits.End) & (_t_hits.end > _t_hits.Start)][[*SITE_KEY, "end", "element_id"]]
+    _t_got = assign_sites(_t_hits, _t_regions)[0].set_index("guide_id").element_id.to_dict()
+    # voter_a, voter_b1, voter_b2: one element holds the whole PAM. edge: tied, and voter_a is the only
+    # spacer over it. tied: voter_b1 and voter_b2 outvote voter_a. lone: nothing overlaps it, and D's
+    # centre is nearer its PAM than C's.
+    _t_want = {"voter_a": "A", "voter_b1": "B", "voter_b2": "B", "edge": "A", "tied": "B", "lone": "D"}
+    if _t_got != _t_want:
+        raise SystemExit(f"assign_sites placed {_t_got}, expected {_t_want}")
+    return (assign_sites,)
+
+
+@app.cell
 def overlaps(SITE_KEY, alignment, design, em, guides, loci, mo):
     # the alignment names the sequence-and-PAM id guide_id and the ordered oligo alias; cau wants one id.
     # A protospacer match with no NGG beside it is not a site: dCas9 cannot bind there, and cau already
@@ -615,6 +682,7 @@ def refine(
     ALSO_COVER,
     CLUSTER_GAP,
     DECISIONS,
+    PEAK_DECISIONS,
     case_sites,
     cases,
     design,
@@ -694,6 +762,43 @@ def refine(
     elements = pd.concat([elements, pd.DataFrame(_added).assign(
         design_element_id="", change="new", element_start=lambda d: d.start, element_end=lambda d: d.end)],
         ignore_index=True)
+    # the review's own merges: two peak elements become one, named like an automatic merge
+    _renamed = {}
+
+    def _now(element_id):
+        while element_id in _renamed:
+            element_id = _renamed[element_id]
+        return element_id
+
+    for _a, (_verb, _why) in PEAK_DECISIONS.items():
+        if _verb == "keep":
+            continue
+        if not _verb.startswith("join:"):
+            raise SystemExit(f"{_a}: {_verb} is neither keep nor join:<element id>")
+        _a, _b = _now(_a), _now(_verb.split(":", 1)[1])
+        if _a == _b:
+            continue  # both have already been joined into the same element
+        _pair = elements.loc[elements.element_id.isin([_a, _b])]
+        if len(_pair) != 2 or set(_pair.design_role) != {"peak"}:
+            raise SystemExit(f"join {_a} with {_b}: they are not two peak elements")
+        if _pair.chrom.nunique() != 1:
+            raise SystemExit(f"join {_a} with {_b}: they are on different chromosomes")
+        _start, _end = int(_pair.element_start.min()), int(_pair.element_end.max())
+        _day = "_".join(sorted({_d for _s in _pair.day for _d in _s.split("_") if _d}))
+        _id = f"{_pair.chrom.iloc[0]}:{_start + 1}-{_end}_{_day}"
+        _row = _pair.iloc[0].to_dict() | {
+            "start": _start, "end": _end, "element_start": _start, "element_end": _end,
+            "element_id": _id, "day": _day, "change": "joined", "design_element_id": "",
+            "design_element_ids": ";".join(sorted(set(";".join(_pair.design_element_ids).split(";")))),
+            "is_in_positive_control_pair": bool(_pair.is_in_positive_control_pair.any()),
+            "in_guide_library": bool(_pair.in_guide_library.any())}
+        elements = pd.concat([elements[~elements.element_id.isin([_a, _b])], pd.DataFrame([_row])],
+                             ignore_index=True)
+        _renamed[_a] = _renamed[_b] = _id
+        _changes.append({"case": _a, "decision": f"join:{_b}", "element_id": _id,
+                         "was": f"{_pair.chrom.iloc[0]}:{_pair.element_start.iloc[0] + 1}-{_pair.element_end.iloc[0]}",
+                         "now": f"{_pair.chrom.iloc[0]}:{_start + 1}-{_end}", "why": _why})
+
     changes = pd.DataFrame(_changes)
 
     mo.md(f"""
@@ -872,10 +977,10 @@ def mapping_md(mo):
     ## 8. The mapping
 
     **One row per guide**, every guide of the library, so the file has as many rows as the library has
-    guides. A guide that still falls in two elements after the peaks are merged — 715 of them, mostly a
-    pair of overlapping promoters — is given the element it shares the most bases with, the element id
-    breaking a tie, which is the rule cau's IGVF export uses. `element_ids` keeps every element it hit,
-    so nothing is lost by the choice.
+    guides. Elements that overlap are no longer merged into one, so a guide's site can fall in two of them:
+    a pair of overlapping promoters, or two peaks of a chain that touch end to end. The site is given to
+    the element holding its **PAM**, by `assign_sites` in section 3, and `element_ids` keeps every element
+    it hit, so nothing is lost by the choice. Of a guide's own sites, the one cau marks best comes first.
 
     A guide on no element is named by its tier instead: `safe_targeting` for one that maps outside every
     locus, `non_targeting` for one that matches nowhere. `site_evidence` tells the kinds of row apart:
@@ -885,8 +990,11 @@ def mapping_md(mo):
 
 @app.cell
 def mapping(
+    PEAK_MAX_GUIDES,
+    PEAK_MIN_GUIDES,
     SITE_KEY,
     alignment,
+    assign_sites,
     elements,
     em,
     guide_tier,
@@ -914,17 +1022,14 @@ def mapping(
                   .assign(start=pd.to_numeric(alignment.start, errors="coerce"))
                   [["guide_id", "chr", "start", "best_site"]])
 
-    # one row per guide: the site cau marks best comes first — of a guide's sites it is the one whose 5'
-    # base pairs — then the element it shares the most bases with, the element id breaking what is left
-    _where = _regions.set_index("element_id")[["Start", "End"]]
-    _on = (_hits.loc[_hits.element_id.fillna("").ne("")].join(_where, on="element_id")
-           .merge(_best_site, on=["guide_id", "chr", "start"], how="left"))
-    _on = _on.assign(overlap=_on[["end", "End"]].min(axis=1) - _on[["start", "Start"]].max(axis=1))
-    _every = (_on.groupby("guide_id").element_id.apply(lambda s: ";".join(sorted(set(s))))
-              .rename("element_ids").reset_index())
-    _chosen = (_on.sort_values(["guide_id", "best_site", "overlap", "element_id"],
-                               ascending=[True, False, False, True])
-               .drop_duplicates("guide_id").drop(columns=["Start", "End", "overlap", "best_site"]))
+    # one element per site by the PAM rule, then one row per guide: the site cau marks best — of a guide's
+    # sites it is the one whose 5' base pairs
+    _on, _assigned_by = assign_sites(_hits, _regions)
+    _every = (_hits.loc[_hits.element_id.fillna("").ne("")].groupby("guide_id").element_id
+              .apply(lambda s: ";".join(sorted(set(s)))).rename("element_ids").reset_index())
+    _chosen = (_on.merge(_best_site, on=["guide_id", "chr", "start"], how="left")
+               .sort_values(["guide_id", "best_site"], ascending=[True, False])
+               .drop_duplicates("guide_id").drop(columns="best_site"))
 
     # a guide on no element keeps its best site, or none at all, and is named by its tier
     _rest = _hits.loc[~_hits.guide_id.isin(_chosen.guide_id)].merge(
@@ -960,15 +1065,24 @@ def mapping(
     if _named_by_tier - {"safe_targeting", "non_targeting"}:
         raise SystemExit(f"guides left on no element with a tier that is no name for one: {sorted(_named_by_tier)}")
 
+    _per_element = mapping.loc[mapping.element_id.isin(elements.element_id)].element_id.value_counts()
+    # the discovery elements as the review counted them, now that TSS elements have competed for guides
+    _per_peak = mapping.loc[mapping.element_category == "peak"].element_id.value_counts().reindex(
+        elements.loc[elements.design_role == "peak", "element_id"]).fillna(0).astype(int)
     mo.md(f"""
     **{len(mapping):,} rows**, one per guide. Elements named by tier:
     {mapping.loc[mapping.element_id.isin(_named_by_tier)].element_id.value_counts().to_dict()}; the rest sit on
-    {mapping.loc[~mapping.element_id.isin(_named_by_tier)].element_id.nunique():,} of the {len(elements):,} elements.
+    {_per_element.size:,} of the {len(elements):,} elements, **{_per_element.median():.0f} guides** on the median
+    one and {_per_element.max()} on the largest.
+
+    **Peak elements**: {_per_peak.median():.0f} guides on the median one, {_per_peak.max()} on the largest,
+    {int(_per_peak.between(1, PEAK_MIN_GUIDES - 1).sum())} under {PEAK_MIN_GUIDES} and
+    {int(_per_peak.gt(PEAK_MAX_GUIDES).sum())} over {PEAK_MAX_GUIDES}, {int(_per_peak.eq(0).sum())} reached by no guide.
 
     By evidence {mapping.site_evidence.value_counts().to_dict()}, by target class
     {mapping.target_class.value_counts().to_dict()}.
-    {mapping.element_ids.str.count(";").gt(0).sum():,} guides hit more than one element and kept the one they
-    overlap most; all of them are in `element_ids`.
+    {mapping.element_ids.str.count(";").gt(0).sum():,} guides have a site in more than one element; every
+    element they hit is in `element_ids`. Sites were given an element by {_assigned_by}.
     """)
     return (mapping,)
 
@@ -990,33 +1104,66 @@ def write_mapping(GUIDES_OUT, OUT, elements_bed, mapping, md5, mo, sites_bed):
 @app.cell(hide_code=True)
 def merge_md(mo):
     mo.md(r"""
-    ### The peaks of the three days are one element
+    ### Which peaks become one element
 
-    A peak called on day 0 and again on day 2 at the same place is one piece of chromatin seen twice,
-    and the design treated it that way: guides were picked for each day's peak and then merged, the best
-    kept, so the overlapping copies carry **the same ~15 guides**. Left apart they would be two elements
-    testing one perturbation, and 13,541 guides would sit on more than one.
+    A peak called on day 0 and again on day 2 at the same place is one piece of chromatin seen twice, and
+    the design treated it that way: guides were picked for each day's peak and then merged, the best kept,
+    so the two copies carry **the same ~15 guides**. Left apart they would be two elements testing one
+    perturbation.
 
-    So overlapping peaks become one element, named for the days it was called on — `_day0_day2`, as the
-    design's own combined file did. Only peaks merge; TSS-targeting elements and validated enhancers
-    stay as they are, even where they overlap a peak. Merging a union of overlapping intervals cannot
-    change which guides overlap something, so the tiers and the review below are unaffected.
+    Overlap alone is not sameness. Seven 300 bp peaks at chr2:202,038,961-202,040,068 touch end to end, and
+    merging whatever overlapped chained them into one 1.1 kb element of 51 guides; the 130 elements over 800
+    cells on day 0 are all chains like it. So two peaks become one element only when they were called on
+    **different days** and share at least `PEAK_MERGE_OVERLAP` of the shorter one: the same peak seen twice,
+    not its neighbour. Peaks of one day never merge, and a chain of distinct peaks stays apart, its guides
+    split between the peaks by their PAM (section 8).
+
+    A merged element spans the union of its peaks and is named for the days it was called on, `_day0_day2`,
+    as the design's own combined file did. A chain of three days' peaks each overlapping the next by half
+    is still one element; where a cluster holds two peaks that share less than that, it is listed below and
+    reviewed. Only peaks merge: TSS-targeting elements and validated enhancers stay as they are, even where
+    they overlap a peak.
     """)
 
 
 @app.cell
 def merge_peaks(design_raw, mo, pd):
-    _peaks = design_raw[design_raw.design_role == "peak"].sort_values(["chrom", "start"])
-    _group, _n, _chrom, _end = [], 0, None, None
-    for _r in _peaks.itertuples():
-        if _chrom != _r.chrom or _r.start >= _end:
-            _n, _end = _n + 1, _r.end
-        else:
-            _end = max(_end, _r.end)
-        _chrom = _r.chrom
-        _group.append(_n)
+    PEAK_MERGE_OVERLAP = 0.5  # of the shorter peak, and only between peaks of different days
 
-    _merged = _peaks.assign(group=_group).groupby("group").agg(
+    _peaks = design_raw[design_raw.design_role == "peak"].sort_values(["chrom", "start"]).reset_index(drop=True)
+    _rows = list(_peaks.itertuples())
+    _parent = list(range(len(_rows)))
+
+    def _root(i):
+        while _parent[i] != i:
+            _parent[i] = _parent[_parent[i]]
+            i = _parent[i]
+        return i
+
+    # of the shorter peak, so a short peak inside a long one still counts as the same peak seen twice
+    def _shared(a, b):
+        return (min(a.end, b.end) - max(a.start, b.start)) / min(a.end - a.start, b.end - b.start)
+
+    for _i, _a in enumerate(_rows):
+        for _j in range(_i + 1, len(_rows)):
+            _b = _rows[_j]
+            if _b.chrom != _a.chrom or _b.start >= _a.end:
+                break  # sorted by start: nothing further along can reach back
+            if _a.day != _b.day and _shared(_a, _b) >= PEAK_MERGE_OVERLAP:
+                _parent[_root(_i)] = _root(_j)
+
+    _members = {}
+    for _i in range(len(_rows)):
+        _members.setdefault(_root(_i), []).append(_i)
+
+    # a cluster held together by a chain of overlaps can still hold two peaks that barely touch
+    _chains = pd.DataFrame(
+        [{"group": _g, "peaks": len(_m),
+          "least_shared": round(min(_shared(_rows[_i], _rows[_j]) for _i in _m for _j in _m if _i < _j), 2)}
+         for _g, _m in _members.items() if len(_m) > 2],
+        columns=["group", "peaks", "least_shared"])
+
+    _merged = _peaks.assign(group=[_root(_i) for _i in range(len(_rows))]).groupby("group").agg(
         chrom=("chrom", "first"), start=("start", "min"), end=("end", "max"),
         day=("day", lambda s: "_".join(sorted(set(s)))),
         is_in_positive_control_pair=("is_in_positive_control_pair", "any"),
@@ -1032,6 +1179,11 @@ def merge_peaks(design_raw, mo, pd):
     design = pd.concat(
         [_merged, design_raw[design_raw.design_role != "peak"].assign(design_element_ids=design_raw.element_id)],
         ignore_index=True)[list(design_raw.columns) + ["design_element_ids"]]
+    # named by the element they became, so a decision about one names a real element
+    peak_chains = (_chains[_chains.least_shared < PEAK_MERGE_OVERLAP]
+                   .join(_merged[["element_id", "chrom", "start", "end", "day"]], on="group")
+                   [["element_id", "chrom", "start", "end", "day", "peaks", "least_shared"]]
+                   .reset_index(drop=True))
 
     _was = design_raw.design_role.value_counts().to_dict()
     if design.element_id.duplicated().any():
@@ -1044,8 +1196,174 @@ def merge_peaks(design_raw, mo, pd):
     {design.design_role.value_counts().to_dict()}.
     Peaks called on more than one day: {(design.day.str.count("_") > 0).sum():,}, by combination
     {design.loc[design.design_role == "peak", "day"].value_counts().to_dict()}.
+
+    **{len(peak_chains)} clusters** merged through a chain of overlaps hold a pair sharing less than
+    {PEAK_MERGE_OVERLAP:.0%}; they are reviewed with the small elements below.
+    {peak_chains.to_markdown(index=False) if len(peak_chains) else ""}
     """)
-    return (design,)
+    return design, peak_chains
+
+
+@app.cell
+def peak_review_md(mo):
+    mo.md(r"""
+    ### The elements left with few guides
+
+    Splitting a chain gives each peak the guides whose PAM is in it, and a peak at the end of a chain can
+    be left with fewer than it was designed with. An element with fewer than `PEAK_MIN_GUIDES` guides and a
+    neighbouring peak is reviewed here: it can `join:<element id>` that neighbour, becoming one element
+    named like an automatic merge, or `keep` its guides and be tested as it is. An element that small with
+    no neighbour at all is kept without a line: nothing changed it, and there is nothing to join it to.
+
+    The clusters above are reviewed the same way, with `keep` to leave them merged.
+    The suggestion is `join` with the neighbour the element shares the most bases with, wherever the joined
+    element stays within `PEAK_MAX_GUIDES` guides, around the 15 the design aimed at. Shared bases, not the
+    smaller join: a neighbour sharing 150 bp is the same peak called twice, one sharing 1 bp is next door.
+    Only `PEAK_DECISIONS` decides.
+    """)
+
+
+@app.cell
+def peak_review(assign_sites, design, em, mo, pd, sites):
+    PEAK_MIN_GUIDES = 10  # an element left with fewer guides than this is reviewed
+    PEAK_MAX_GUIDES = 25  # the review suggests no join that grows an element past this
+
+    # the guides each peak element would hold, by the rule section 8 maps with, so the review sees the
+    # counts the mapping will produce
+    _peak_regions = design.loc[design.design_role == "peak"].rename(
+        columns={"chrom": "Chromosome", "start": "Start", "end": "End"}).assign(element_category="peak")
+    _peak_hits = em.map_to_elements(
+        sites, _peak_regions[["Chromosome", "Start", "End", "element_id", "element_category"]])
+    _on_peaks, _ = assign_sites(_peak_hits, _peak_regions)
+    _guides_of = _on_peaks.groupby("element_id").guide_id.apply(set)
+    peak_guides = (_guides_of.map(len).reindex(_peak_regions.element_id).fillna(0).astype(int)
+                   .rename("guides"))
+
+    _span = _peak_regions.set_index("element_id")[["Chromosome", "Start", "End"]]
+    _rows = []
+    for _id in peak_guides[peak_guides.between(1, PEAK_MIN_GUIDES - 1)].index:
+        _chrom, _start, _end = _span.loc[_id]
+        _touching = _span[(_span.Chromosome == _chrom) & (_span.Start <= _end) & (_span.End >= _start)].drop(index=_id)
+        for _nb in _touching.index:
+            _rows.append({"element_id": _id, "guides": int(peak_guides[_id]), "neighbour": _nb,
+                          "neighbour_guides": int(peak_guides[_nb]),
+                          "shares_bp": int(min(_end, _span.End[_nb]) - max(_start, _span.Start[_nb])),
+                          "joined_guides": len(_guides_of.get(_id, set()) | _guides_of.get(_nb, set()))})
+    small_peaks = pd.DataFrame(_rows, columns=["element_id", "guides", "neighbour", "neighbour_guides",
+                                               "shares_bp", "joined_guides"])
+
+    _few = peak_guides[peak_guides.between(1, PEAK_MIN_GUIDES - 1)]
+    mo.md(f"""
+    **{len(peak_guides):,} peak elements**, {peak_guides.median():.0f} guides on the median one,
+    {peak_guides.max()} on the largest, {int(peak_guides.eq(0).sum())} with none (peaks the library
+    never targeted).
+
+    **{len(_few)} with fewer than {PEAK_MIN_GUIDES}**: {small_peaks.element_id.nunique()} have a
+    neighbouring peak and are reviewed, the other {len(_few) - small_peaks.element_id.nunique()} stand alone
+    and are kept.
+
+    {small_peaks.to_markdown(index=False) if len(small_peaks) else ""}
+    """)
+    return PEAK_MAX_GUIDES, PEAK_MIN_GUIDES, small_peaks
+
+
+@app.cell
+def peak_decisions():
+    # element id -> (decision, why). Decisions: keep, join:<element id>.
+    PEAK_DECISIONS = {
+        # 2026-12-08. Three elements here, one per peak call: this day-0 peak keeps its 6 guides; the
+        # day-2 peak on its right shares 147 bp, 49%, just under the half the merge rule asks for.
+        "chr2:201888399-201888699_day0": ("keep", "its own day-0 peak call; 6 guides"),
+        # 2026-12-08. 16 elements sharing 40-50% with a peak of another day: the merge rule missed them
+        # by a hair, and they are separate calls all the same, as chr2:201888399 above. Kept apart.
+        "chr10:7407292-7407592_day2": ("keep", "7 guides; shares 123 bp with chr10:7407470-7407770_day0, under the merge rule's half"),
+        "chr10:86423810-86424110_day0": ("keep", "8 guides; shares 149 bp with chr10:86423658-86423958_day4, under the merge rule's half"),
+        "chr12:114444345-114444645_day4": ("keep", "9 guides; shares 145 bp with chr12:114444189-114444489_day0, under the merge rule's half"),
+        "chr12:114671974-114672274_day4": ("keep", "9 guides; shares 145 bp with chr12:114672130-114672430_day0, under the merge rule's half"),
+        "chr12:114674445-114674745_day4": ("keep", "9 guides; shares 125 bp with chr12:114674621-114674921_day2, under the merge rule's half"),
+        "chr12:116088211-116088511_day2": ("keep", "7 guides; shares 144 bp with chr12:116088368-116088668_day0, under the merge rule's half"),
+        "chr16:66457820-66458120_day2": ("keep", "8 guides; shares 149 bp with chr16:66457972-66458297_day0_day4, under the merge rule's half"),
+        "chr16:66845605-66845905_day4": ("keep", "8 guides; shares 138 bp with chr16:66845768-66846068_day0, under the merge rule's half"),
+        "chr17:28347798-28348098_day4": ("keep", "8 guides; shares 132 bp with chr17:28347967-28348267_day2, under the merge rule's half"),
+        "chr2:201972274-201972574_day0": ("keep", "7 guides; shares 132 bp with chr2:201972443-201972743_day4, under the merge rule's half"),
+        "chr5:154541465-154541789_day0_day2": ("keep", "7 guides; shares 148 bp with chr5:154541642-154541942_day4, under the merge rule's half"),
+        "chr5:31382473-31382773_day2": ("keep", "8 guides; shares 140 bp with chr5:31382276-31382612_day0_day4, under the merge rule's half"),
+        "chr7:44250980-44251280_day2": ("keep", "9 guides; shares 148 bp with chr7:44251133-44251433_day4, under the merge rule's half"),
+        "chr7:44639770-44640070_day0": ("keep", "7 guides; shares 150 bp with chr7:44639921-44640221_day2, under the merge rule's half"),
+        "chr7:45712333-45712633_day0": ("keep", "9 guides; shares 132 bp with chr7:45712502-45712802_day2, under the merge rule's half"),
+        "chr7:45712502-45712802_day2": ("keep", "7 guides; shares 132 bp with chr7:45712333-45712633_day0, under the merge rule's half"),
+        # 2026-12-08. 15 elements sharing 20-40% with a peak of another day: a call of its own where it
+        # still holds more than 6 guides (13), merged into its neighbour where it does not (2).
+        "chr10:7442165-7442465_day0": ("keep", "8 guides of its own; shares 118 bp with its neighbour"),
+        "chr10:86362921-86363221_day0": ("keep", "9 guides of its own; shares 87 bp with its neighbour"),
+        "chr10:86534446-86534746_day4": ("keep", "9 guides of its own; shares 93 bp with its neighbour"),
+        "chr10:86747838-86748138_day4": ("keep", "9 guides of its own; shares 115 bp with its neighbour"),
+        "chr10:86823349-86823689_day2_day4": ("keep", "9 guides of its own; shares 89 bp with its neighbour"),
+        "chr12:114449729-114450029_day4": ("keep", "9 guides of its own; shares 111 bp with its neighbour"),
+        "chr17:28392510-28392810_day4": ("keep", "7 guides of its own; shares 109 bp with its neighbour"),
+        "chr17:28870963-28871263_day4": ("keep", "9 guides of its own; shares 84 bp with its neighbour"),
+        "chr17:38532379-38532679_day4": ("keep", "8 guides of its own; shares 92 bp with its neighbour"),
+        "chr17:39218070-39218370_day0": ("keep", "7 guides of its own; shares 84 bp with its neighbour"),
+        "chr19:11178409-11178709_day4": ("keep", "9 guides of its own; shares 121 bp with its neighbour"),
+        "chr7:107945246-107945546_day4": ("keep", "9 guides of its own; shares 117 bp with its neighbour"),
+        "chr7:44631554-44631854_day4": ("keep", "8 guides of its own; shares 64 bp with its neighbour"),
+        "chr15:66592399-66592699_day4": ("join:chr15:66592607-66592907_day2", "only 2 guides left; 20 joined"),
+        "chr5:32158239-32158539_day4": ("join:chr5:32158461-32158761_day0", "only 6 guides left; 23 joined"),
+        # 2026-12-08. The neighbour is a call of the same day, so the merge rule never touches it. Where
+        # both are small, one element of them is worth more than two: 3 of these.
+        "chr2:202573871-202574192_day2_day4": ("join:chr2:202574164-202574464_day4", "9 guides, same day as its neighbour; 9 joined"),
+        "chr5:154259253-154259553_day0": ("join:chr5:154259519-154259819_day0", "6 guides, same day as its neighbour; 12 joined"),
+        "chr5:154259519-154259819_day0": ("keep", "already joined from chr5:154259253-154259553_day0"),
+        # 2026-12-08. The other 6 beside a call of the same day: the neighbour is a full element, and
+        # joining would put two calls of one day into one element of 22-24 guides. Kept apart.
+        "chr16:66026019-66026319_day2": ("keep", "5 guides; its neighbour chr16:66026255-66026573_day0_day2 is a call of the same day, 65 bp shared"),
+        "chr16:66344585-66344887_day0_day2_day4": ("keep", "9 guides; its neighbour chr16:66344338-66344638_day2 is a call of the same day, 54 bp shared"),
+        "chr19:11120881-11121181_day2": ("keep", "7 guides; its neighbour chr19:11120581-11120881_day2 is a call of the same day, 1 bp shared"),
+        "chr4:145838859-145839159_day0": ("keep", "8 guides; its neighbour chr4:145839140-145839475_day0_day2 is a call of the same day, 20 bp shared"),
+        "chr4:54670125-54670425_day0": ("keep", "9 guides; its neighbour chr4:54669828-54670128_day0 is a call of the same day, 4 bp shared"),
+        "chr4:55184948-55185274_day2_day4": ("keep", "9 guides; its neighbour chr4:55184653-55184953_day2 is a call of the same day, 6 bp shared"),
+        # 2026-12-08. The 9 that only touch their neighbour, 4-54 bp: reviewed in
+        # igv-sessions/2026-12-08_elements_to_review.xml and kept apart, every one of them.
+        "chr10:86918258-86918558_day2": ("keep", "9 guides; touches chr10:86918011-86918311_day4 over 54 bp"),
+        "chr12:115998093-115998393_day2": ("keep", "8 guides; touches chr12:115998350-115998650_day0 over 44 bp"),
+        "chr17:29636928-29637228_day4": ("keep", "8 guides; touches chr17:29636636-29636936_day2 over 9 bp"),
+        "chr17:38464777-38465077_day2": ("keep", "8 guides; touches chr17:38465074-38465374_day0 over 4 bp"),
+        "chr4:144548548-144548848_day2": ("keep", "6 guides; touches chr4:144548822-144549122_day4 over 27 bp"),
+        "chr4:144548822-144549122_day4": ("keep", "6 guides; touches chr4:144548548-144548848_day2 over 27 bp"),
+        "chr4:55030132-55030432_day4": ("keep", "6 guides; touches chr4:55029874-55030174_day2 over 43 bp"),
+        "chr5:32158728-32159028_day4": ("keep", "6 guides; touches chr5:32158461-32158761_day0 over 34 bp"),
+        "chr7:106793057-106793357_day4": ("keep", "8 guides; touches chr7:106793312-106793612_day0 over 46 bp"),
+        # 2026-12-08. The 7 clusters merged through a chain of overlaps: every neighbouring pair in them
+        # shares half or more, so each pair is one peak called twice; only the two ends drift apart.
+        # Splitting would make 20 elements of 3-12 guides, so they stay merged.
+        "chr10:8042943-8043410_day0_day2_day4": ("keep", "3 peaks, each pair sharing half or more; ends share 45%"),
+        "chr10:86664770-86665250_day0_day2_day4": ("keep", "3 peaks, each pair sharing half or more; ends share 40%"),
+        "chr10:86672416-86672871_day0_day2_day4": ("keep", "3 peaks, each pair sharing half or more; ends share 49%"),
+        "chr17:29019782-29020250_day0_day2_day4": ("keep", "3 peaks, each pair sharing half or more; ends share 44%"),
+        "chr19:11227464-11227968_day0_day2_day4": ("keep", "3 peaks, each pair sharing half or more; ends share 32%"),
+        "chr4:55087310-55087877_day0_day2_day4": ("keep", "3 peaks, each pair sharing half or more; ends share 11%"),
+        "chr5:154691437-154691906_day0_day2_day4": ("keep", "3 peaks, each pair sharing half or more; ends share 44%"),
+    }
+    return (PEAK_DECISIONS,)
+
+
+@app.cell
+def peak_open(PEAK_DECISIONS, PEAK_MAX_GUIDES, mo, peak_chains, small_peaks):
+    _reviewable = sorted(set(small_peaks.element_id) | set(peak_chains.element_id))
+    _open = [_e for _e in _reviewable if _e not in PEAK_DECISIONS]
+    _extra = sorted(set(PEAK_DECISIONS) - set(_reviewable))
+    _suggest = (small_peaks[small_peaks.joined_guides.le(PEAK_MAX_GUIDES) & small_peaks.element_id.isin(_open)]
+                .sort_values(["element_id", "shares_bp"], ascending=[True, False])
+                .drop_duplicates("element_id"))  # the neighbour it shares most with, not the smallest join
+    _lines = "\n".join(
+        f'    "{_r.element_id}": ("join:{_r.neighbour}", "{_r.guides} guides, {_r.joined_guides} joined"),'
+        for _r in _suggest.itertuples())
+
+    mo.md(f"""
+    **{len(PEAK_DECISIONS)} of {len(_reviewable)} elements decided**, {len(_open)} open{f"; {len(_extra)} line(s) naming no reviewed element: {_extra}" if _extra else ""}.
+
+    {f"Suggested, to paste into `PEAK_DECISIONS` and edit:{chr(10)}```python{chr(10)}{_lines}{chr(10)}```" if _open else "Every element is decided."}
+    """)
 
 
 if __name__ == "__main__":

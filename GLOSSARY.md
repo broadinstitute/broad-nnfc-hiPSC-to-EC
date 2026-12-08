@@ -75,7 +75,9 @@ A design region in hg38 (lifted when its original is hg19), unmerged, before any
 _Avoid_: lifted element, final element
 
 **Element**:
-A design element after its boundaries are adjusted to where the guides map; the unit a guide targets in the analysis.
+A design element after its boundaries are adjusted to where the guides map, and after peaks called on
+different days at the same place are merged into one; the unit a guide targets in the analysis. Elements
+may overlap, and a guide belongs to exactly one of them: the one holding its PAM.
 _Avoid_: peak, region
 
 **TSS-targeting element**:
