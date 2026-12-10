@@ -10,20 +10,37 @@ kept: `results/2026-12-04_day_objects_qc/day{N}_pass_qc.h5mu`, written by
   the calibration check, the power check, discovery, power and the long-range
   check;
 - corrects discovery with Benjamini-Hochberg and with IHW (pyIHW, weighted by
-  distance to the TSS, at 20 and 5 strata), compares the three at the trans
-  level, and runs the DC-TAP paper's direct/indirect model.
+  distance to the TSS, at 5 strata), over the pairs of distal elements and
+  enhancers whose gene has at least 1 mean UMI per cell (`in_fdr`), and
+  compares the two at the trans level;
+- runs the DC-TAP paper's direct/indirect model, and a version with a
+  pair-specific indirect rate (`p_direct_pair`, `src/hipsc_ec/dctap.py`);
+- stratifies the pairs by gene expression and by element accessibility, and
+  tests whether gene-body elements share their promoter's trans effects.
 
-Six cells take long: `calibration_nt`, `calibration_safe`, `power_check`,
-`discovery_run`, `gene_fits` and `trans_results`. A whole day takes about half
-an hour on a Mac (days 0, 2 and 4: 28, 26 and 31 minutes, about 17 GB at peak). The `save_results` cell
-writes `results/2026-12-04_pysceptre/day{N}_discovery_with_power.tsv`:
-every tested discovery pair with its q-values, `bh_hit` and power at each effect
-size. A command-line run also keeps the HTML. After all three days, `pixi run
+The accessibility plots read the element ATAC table of
+`analyses/2026-12-09_element_accessibility`
+(`results/2026-12-09_element_accessibility/element_atac_cpm.tsv.gz`); the host
+gene cells read the 10x multiome gene pseudobulks of
+`broad-nnfc-cmo-multiome`.
+
+Eight cells take long: `calibration_nt`, `calibration_safe`, `power_check`,
+`discovery_run`, `gene_fits`, `trans_results`, `body_vs_promoter_promoter_trans`
+and `body_vs_promoter_body_trans`. Before the last two were added, a whole day
+took about half an hour on a Mac (days 0, 2 and 4: 28, 26 and 31 minutes, about
+17 GB at peak). The `save_results` cell writes
+`results/2026-12-04_pysceptre/day{N}_discovery_with_power.tsv`: every tested
+discovery pair with its q-values, `bh_hit`, power at each effect size, the IHW
+weight, `p_direct` and `p_direct_pair`, and how often its gene and its element
+are called in the trans tests. The `ihw_links_bedpe` cell writes
+`day{N}_ihw_links.bedpe`: the IHW hits as element-to-TSS arcs for IGV, red for a
+negative effect and blue for a positive one, scored by −log10 q. A command-line run also keeps the HTML. After all three days, `pixi run
 python write_sidecar.py` writes `discovery_with_power.json` beside the tables: tool
 versions, md5s, the filter values (read from each notebook) and per-day counts.
 
-Days 2 and 4 are day 0's notebook with that day's file and labels. They keep
-day 0's pairwise QC cuts and IHW settings, so the days compare.
+Days 2 and 4 are day 0's notebook with that day's file and labels, regenerated
+from it when day 0 changes. They keep day 0's pairwise QC cuts and IHW settings,
+so the days compare, and their text attributes day 0's findings to day 0.
 
 | Notebook            | Day |
 |---------------------|-----|
