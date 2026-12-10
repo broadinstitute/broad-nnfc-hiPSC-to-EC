@@ -4013,6 +4013,29 @@ def save_results(
     mo.md(f"Wrote {len(_out):,} pairs to `{_path}`")
 
 
+@app.cell
+def save_trans(bp_body_trans, bp_pairs, bp_promoter_trans, genes, mo, pd, trans_results):
+    # every trans test the notebook runs, in one table: the elements in the correction against the cis genes on other
+    # chromosomes ("trans"), and the body-vs-promoter elements against every readout gene but their own ("promoter",
+    # "gene body"); a screened pair has p_value NaN (see screen and p_value_floor)
+    _keys = ["grna_target", "response_id"]
+    _window = bp_pairs[_keys + ["cis_window"]].drop_duplicates(_keys)
+    _out = pd.concat(
+        [
+            trans_results.assign(test="trans", cis_window=False),
+            bp_promoter_trans.assign(test="promoter").merge(_window, on=_keys, how="left", validate="one_to_one"),
+            bp_body_trans.assign(test="gene body").merge(_window, on=_keys, how="left", validate="one_to_one"),
+        ],
+        ignore_index=True,
+    )
+    _out.insert(1, "gene_symbol", _out["response_id"].map(genes["symbol"]))
+    assert _out["gene_symbol"].notna().all() and _out["cis_window"].notna().all()
+
+    _path = mo.notebook_dir().parents[1] / "results" / "2026-12-04_pysceptre" / "day0_trans_results.tsv.gz"
+    _out.to_csv(_path, sep="\t", index=False)
+    mo.md(f"Wrote {len(_out):,} trans pairs to `{_path}`: " + ", ".join(f"{_n:,} {_t}" for _t, _n in _out["test"].value_counts().items()))
+
+
 @app.cell(hide_code=True)
 def ihw_links_bedpe(FDR, discovery_ihw, genes, mo, np, pd):
     # IHW significant links (ihw5 q < FDR) as BEDPE for IGV: element to gene TSS, red for negative effects, blue for positive

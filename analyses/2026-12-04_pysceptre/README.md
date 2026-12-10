@@ -32,7 +32,12 @@ took about half an hour on a Mac (days 0, 2 and 4: 28, 26 and 31 minutes, about
 `results/2026-12-04_pysceptre/day{N}_discovery_with_power.tsv`: every tested
 discovery pair with its q-values, `bh_hit`, power at each effect size, the IHW
 weight, `p_direct` and `p_direct_pair`, and how often its gene and its element
-are called in the trans tests. The `ihw_links_bedpe` cell writes
+are called in the trans tests. The `save_trans` cell writes
+`day{N}_trans_results.tsv.gz`: every trans test, with `test` naming the set
+(`trans`, the elements in the correction against the cis genes on other
+chromosomes; `promoter` and `gene body`, the body-vs-promoter elements against
+every readout gene but their own, with `cis_window` for a gene within 1 Mb). A
+screened pair has `p_value` NaN. The `ihw_links_bedpe` cell writes
 `day{N}_ihw_links.bedpe`: the IHW hits as element-to-TSS arcs for IGV, red for a
 negative effect and blue for a positive one, scored by −log10 q. A command-line run also keeps the HTML. After all three days, `pixi run
 python write_sidecar.py` writes `discovery_with_power.json` beside the tables: tool
