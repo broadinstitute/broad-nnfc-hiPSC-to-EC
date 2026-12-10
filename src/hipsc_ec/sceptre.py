@@ -240,14 +240,13 @@ def plot_pvalues_by_stratum(pvalues, labels, bins=10, ncols=5, title="", subtitl
     return fig
 
 
-def plot_hits_by_stratum(hits, labels, xlabel="", title="", subtitle=""):
+def plot_hits_by_stratum(hits, labels, xlabel="", title="", subtitle="", colours=("#D55E00", "#0072B2")):
     """Hits per stratum, one bar per correction side by side, each numbered.
 
     `hits`: one row per stratum, one column per correction (at most two), counts.
     `labels`: one tick label per stratum.
+    `colours`: one per correction; the default is Okabe-Ito, both at least 3:1 on white.
     """
-    # Okabe-Ito, both at least 3:1 on white
-    colours = ["#D55E00", "#0072B2"]
     if hits.shape[1] > len(colours):
         raise ValueError(f"At most {len(colours)} corrections, not {hits.shape[1]}.")
     strata = np.arange(len(hits))
