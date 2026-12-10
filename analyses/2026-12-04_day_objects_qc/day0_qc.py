@@ -20,7 +20,7 @@
 
 import marimo
 
-__generated_with = "0.25.2"
+__generated_with = "0.26.1"
 app = marimo.App(width="medium", auto_download=["html"])
 
 
@@ -35,7 +35,6 @@ def title(mo):
     guide assignment, the pairs and the covariates; the calibration check, power
     and discovery come later, in their own notebook.
     """)
-    return
 
 
 @app.cell
@@ -74,11 +73,9 @@ def imports(mo):
         gene_tss,
         h5py,
         load_store,
-        matplotlib,
         mudata,
         np,
         pd,
-        plt,
         pysceptre,
         read_elem,
         sparse,
@@ -90,8 +87,6 @@ def imports(mo):
 @app.cell
 def jscatter_import():
     import jscatter
-
-    return (jscatter,)
 
 
 @app.cell
@@ -119,7 +114,6 @@ def md_get_data(mo):
     set in `obs`. The GENCODE v43 store the guide design was annotated with gives
     each gene its TSS.
     """)
-    return
 
 
 @app.cell(hide_code=True)
@@ -150,7 +144,6 @@ def md_filter(mo):
     records the last two in `uns["qc_rules"]` but does not apply them. We keep the
     cells that pass all of it (`keep`).
     """)
-    return
 
 
 @app.cell
@@ -221,7 +214,6 @@ def md_load(mo):
     Each gene gains `gene_tss` (0-based) and `gene_strand`: the start of its
     MANE Select transcript, else its Ensembl canonical one, else its longest CDS.
     """)
-    return
 
 
 @app.cell
@@ -307,7 +299,6 @@ def md_guides(mo):
     by its gene (`ENSG…`) and an exon by its exon (`ENSE…`), so several elements
     can share one name.
     """)
-    return
 
 
 @app.cell
@@ -356,7 +347,6 @@ def md_genes(mo):
     `gene_strand` give one TSS per gene, which we need to pair elements with
     nearby genes.
     """)
-    return
 
 
 @app.cell
@@ -402,7 +392,6 @@ def md_rna_qc(mo):
     We kept only the cells that passed QC, so the whole curves come from
     `uns["knee_curves"]`: every channel's barcodes, sampled at log-spaced ranks.
     """)
-    return
 
 
 @app.cell
@@ -415,7 +404,6 @@ def rna_knee(mdata, plot_knees):
         title="The 1,000-UMI cut falls on every channel's cliff",
         subtitle="Day 0: barcodes ranked by gene UMIs, log scales; dashed line, the cut",
     )
-    return
 
 
 @app.cell(hide_code=True)
@@ -428,7 +416,6 @@ def md_readout(mo):
     readout share from the counts (readout UMIs over all gene UMIs) and check it
     against the `pct_counts_targeted` column the QC stored.
     """)
-    return
 
 
 @app.cell
@@ -471,7 +458,6 @@ def md_readout_by_batch(mo):
     The same share, one row per batch, each row as a percentage of its own cells,
     so the small batch is not flattened by the large ones.
     """)
-    return
 
 
 @app.cell
@@ -489,7 +475,6 @@ def readout_share_by_batch(genes, mdata, plot_share_by, readout_share):
             f"readout genes; {int((readout_share < 0.5).sum())} cells below 50% not shown"
         ),
     )
-    return
 
 
 @app.cell(hide_code=True)
@@ -500,7 +485,6 @@ def md_readout_by_channel(mo):
     Pick a batch to see its channels, one row each. In batch 4, the second hump
     is a single channel.
     """)
-    return
 
 
 @app.cell
@@ -536,7 +520,6 @@ def readout_share_by_channel(
         ),
         subtitle="Day 0: share of each cell's gene UMIs from the readout genes, one row per channel",
     )
-    return
 
 
 @app.cell(hide_code=True)
@@ -548,7 +531,6 @@ def md_umi_vs_ribo(mo):
     genes (`pct_counts_ribo`), both as the day object stores them. The plot is
     interactive: scroll to zoom, drag to pan, and hover over a point for its values.
     """)
-    return
 
 
 @app.cell
@@ -575,7 +557,6 @@ def umi_vs_ribo(mdata, pd, threshold_scatter):
             f"{_obs['total_counts'].corr(_obs['pct_counts_ribo'], method='spearman'):.2f}."
         ),
     )
-    return
 
 
 @app.cell(hide_code=True)
@@ -589,7 +570,6 @@ def md_mito_ribo(mo):
     `^RPS|^RPL|^RRP|^MRP|^FAU`. Its third histogram, the share of gene UMIs from
     readout genes, is the readout-share plot above.
     """)
-    return
 
 
 @app.cell
@@ -613,7 +593,6 @@ def mito_ribo_hist(mdata, mo, plot_hist_median):
             mo.md(f"Bars: number of cells, of the {len(_obs):,} cells kept. Line: the median."),
         ]
     )
-    return
 
 
 @app.cell(hide_code=True)
@@ -629,7 +608,6 @@ def md_umi_vs_readout(mo):
     Both plots are interactive: scroll to zoom, drag to pan, and hover over a point
     for its values. The marginal histograms of the R plots are not drawn.
     """)
-    return
 
 
 @app.cell
@@ -659,7 +637,6 @@ def umi_vs_readout(
             f"{int(_few_umis.sum()):,} cells have fewer UMIs and {int(_low_readout.sum()):,} a lower readout share."
         ),
     )
-    return
 
 
 @app.cell
@@ -689,7 +666,6 @@ def umi_vs_readout_low_ribo(
         if len(_low)
         else mo.md(f"No pass_qc cell has under {MIN_RIBO_PCT}% ribosomal UMIs.")
     )
-    return
 
 
 @app.cell(hide_code=True)
@@ -702,7 +678,6 @@ def md_gene_upm(mo):
     compared with all the others on UPM, on a log scale, with 1 added so that a
     gene never seen stays on the axis.
     """)
-    return
 
 
 @app.cell
@@ -747,27 +722,24 @@ def md_markers(mo):
     mo.md(r"""
     ### Marker and housekeeping genes
 
-    The panel flags some readout genes as markers of day 0, 2 or 4, or as
-    housekeeping genes (`metadata/metadata_genes_final.csv`). A gene with more than
-    one flag counts once, in that order, as in the R QC.
+    The panel labels some readout genes as markers of day 0, 2 or 4, or as
+    housekeeping genes (`gene_label` in `metadata/genes/metadata_genes_final.tsv`),
+    one label per gene.
     """)
-    return
 
 
 @app.cell
-def marker_upm(gene_means, mo, np, pd, plot_marker_strip):
-    _meta = pd.read_csv(mo.notebook_dir().parents[1] / "metadata" / "metadata_genes_final.csv")
+def marker_upm(gene_means, mo, pd, plot_marker_strip):
+    _meta = pd.read_csv(mo.notebook_dir().parents[1] / "metadata" / "genes" / "metadata_genes_final.tsv", sep="\t")
     _meta.index = _meta["intended_target_gene_id"].str.replace(r"\.\d+$", "", regex=True)
     _meta = _meta[~_meta.index.duplicated()]  # a gene with two primers has two rows
-    _flags = {
-        "is_d0_marker": "Day 0 marker",
-        "is_d2_marker": "Day 2 marker",
-        "is_d4_marker": "Day 4 marker",
-        "is_housekeeping_gene": "Housekeeping",
+    _labels = {
+        "d0_marker": "Day 0 marker",
+        "d2_marker": "Day 2 marker",
+        "d4_marker": "Day 4 marker",
+        "housekeeping": "Housekeeping",
     }
-    _flagged = _meta[list(_flags)].astype(str).apply(lambda _s: _s.str.lower().eq("true"))
-    _class = pd.Series(np.select([_flagged[_f] for _f in _flags], list(_flags.values()), ""), index=_meta.index)
-    _class = _class[_class != ""]
+    _class = _meta["gene_label"].map(_labels).dropna()
 
     _upm = pd.Series(gene_means["mean_upm"].to_numpy(), index=gene_means.index.str.replace(r"\.\d+$", "", regex=True))
     assert _class.index.isin(_upm.index).all(), "a flagged gene is not in the gene modality"
@@ -778,7 +750,7 @@ def marker_upm(gene_means, mo, np, pd, plot_marker_strip):
             plot_marker_strip(
                 _upm,
                 _class,
-                list(_flags.values()),
+                list(_labels.values()),
                 title=(
                     f"Day-0 markers have a median {_medians['Day 0 marker']:,.0f} UPM; "
                     f"day-2 {_medians['Day 2 marker']:,.1f}, day-4 {_medians['Day 4 marker']:,.1f}"
@@ -791,7 +763,6 @@ def marker_upm(gene_means, mo, np, pd, plot_marker_strip):
             ),
         ]
     )
-    return
 
 
 @app.cell(hide_code=True)
@@ -806,7 +777,6 @@ def md_reference(mo):
     Q3 whatever it measured; here the quadrants are counted on the values
     themselves. Hover over a point for its gene.
     """)
-    return
 
 
 @app.cell
@@ -865,7 +835,6 @@ def reference_comparison(gene_means, mo, pd, threshold_scatter):
             _quadrants,
         ]
     )
-    return
 
 
 @app.cell(hide_code=True)
@@ -876,7 +845,6 @@ def md_guide_qc(mo):
     The same ranking, for guide UMIs. If the same droplets hold cells, the guide
     knee falls at the same rank as the gene knee.
     """)
-    return
 
 
 @app.cell
@@ -888,7 +856,6 @@ def guide_knee(mdata, plot_knees):
         title="Guide UMIs fall off the same cliff as gene UMIs",
         subtitle="Day 0: barcodes ranked by guide UMIs, log scales",
     )
-    return
 
 
 @app.cell(hide_code=True)
@@ -903,7 +870,6 @@ def md_assignment(mo):
     replicate. Pick a threshold with the slider; pysceptre's thresholding method
     then makes the calls.
     """)
-    return
 
 
 @app.cell
@@ -946,7 +912,6 @@ def threshold_sweep_plot(guide_threshold, plot_sweep, threshold_sweep):
         title="A higher threshold lowers the MOI more than it loses cells",
         subtitle="Day 0: cells keeping a guide, and guides per cell, by guide UMI threshold",
     )
-    return
 
 
 @app.cell
@@ -990,7 +955,6 @@ def md_guides_per_cell(mo):
     (MOI). With several guides per cell, a guide's controls are all the cells
     without it, which is pysceptre's `moi="high"` setting.
     """)
-    return
 
 
 @app.cell
@@ -1024,7 +988,6 @@ def note_low_moi(mo):
     integrated, and weak guide capture is over-represented among these cells.
     ///
     """)
-    return
 
 
 @app.cell(hide_code=True)
@@ -1042,7 +1005,6 @@ def md_guides_vs_depth(mo):
     their channel's median gene UMIs, so the most obvious doublets may be gone: this
     checks what is left.
     """)
-    return
 
 
 @app.cell
@@ -1064,7 +1026,6 @@ def guides_vs_depth(assignment, guides_per_cell, mdata, np, pd, plot_depth):
             f"({assignment.threshold:.0f}-UMI threshold)"
         ),
     )
-    return
 
 
 @app.cell(hide_code=True)
@@ -1077,7 +1038,6 @@ def md_threshold_calls(mo):
     above the threshold. Past the background, a well-placed threshold sits where
     moving it changes few calls.
     """)
-    return
 
 
 @app.cell
@@ -1108,7 +1068,6 @@ def threshold_calls(
             ),
         ]
     )
-    return
 
 
 @app.cell(hide_code=True)
@@ -1120,7 +1079,6 @@ def md_cells_per_guide(mo):
     cells has little power. Count the cells assigned to each guide at the threshold
     chosen above, all 36 channels pooled.
     """)
-    return
 
 
 @app.cell
@@ -1152,7 +1110,6 @@ def md_cells_per_guide_by_type(mo):
     Do the four guide types reach cells equally? The non-targeting guides feed the
     calibration check later, so they should be captured as well as the rest.
     """)
-    return
 
 
 @app.cell
@@ -1176,7 +1133,6 @@ def cells_per_guide_by_type(
             f"({assignment.threshold:.0f}-UMI threshold)"
         ),
     )
-    return
 
 
 @app.cell(hide_code=True)
@@ -1189,7 +1145,6 @@ def md_replicate_agreement(mo):
     1 against 2, and in 3 against 4, on log axes. A tight cloud means the
     replicates agree.
     """)
-    return
 
 
 @app.cell
@@ -1233,7 +1188,6 @@ def replicate_agreement(mdata, mo, np, pd, plot_replicates, sparse):
             ),
         ]
     )
-    return
 
 
 @app.cell
@@ -1247,7 +1201,6 @@ def md_guides_together(mo):
     together, we compare the cells they share with that chance count, and keep the
     pairs far above it: a Poisson test, Bonferroni-corrected over every possible pair.
     """)
-    return
 
 
 @app.cell
@@ -1345,7 +1298,6 @@ def md_identical_guide_sets(mo):
     Why it matters: copies of one cell are not independent observations, and guides
     that always travel together can't be told apart.
     """)
-    return
 
 
 @app.cell
@@ -1438,7 +1390,6 @@ def identical_guide_sets(
             mo.ui.table(identical_sets, selection=None),
         ]
     )
-    return
 
 
 @app.cell
@@ -1457,7 +1408,6 @@ def md_remove_shared_guides(mo):
     removed. From here on the notebook, and the h5mu it writes, use the cells that
     remain: `mdata_qc` and `assigned_qc`.
     """)
-    return
 
 
 @app.cell
@@ -1517,7 +1467,6 @@ def md_unassigned(mo):
     The guides at zero, by type: those seen in some cell but never reaching the
     threshold, and those never seen at all.
     """)
-    return
 
 
 @app.cell
@@ -1553,7 +1502,6 @@ def unassigned_guides(assignment, cells_per_guide, guides, mdata, mo, np, pd):
             mo.ui.table(_unassigned.reset_index(names="guide_id")),
         ]
     )
-    return
 
 
 @app.cell(hide_code=True)
@@ -1566,7 +1514,6 @@ def md_cells_per_element(mo):
     counts once. Positive controls and targeting elements together, each element
     keyed by its coordinates.
     """)
-    return
 
 
 @app.cell
@@ -1623,7 +1570,6 @@ def md_elements_by_guides(mo):
 
     Where the elements with few cells come from.
     """)
-    return
 
 
 @app.cell
@@ -1634,7 +1580,6 @@ def elements_by_guides(elements, np, pd):
         cells_median=("cells", "median"),
         under_100_cells=("cells", lambda c: int((c < 100).sum())),
     ).rename_axis("guides per element")
-    return
 
 
 @app.cell(hide_code=True)
@@ -1648,7 +1593,6 @@ def md_positive_controls(mo):
     its promoters and validated enhancers, against the gene the design names for
     it. Only readout genes are paired: TAP-seq measures nothing else.
     """)
-    return
 
 
 @app.cell
@@ -1703,7 +1647,6 @@ def md_host_genes(mo):
     are reported apart from the pairs the design names. A pair the design already
     names stays a `positive_control`.
     """)
-    return
 
 
 @app.cell
@@ -1769,7 +1712,6 @@ def md_discovery(mo):
     Self promoters are tested, but `in_fdr` is `False` for them. A promoter element
     against another gene stays in.
     """)
-    return
 
 
 @app.cell
@@ -1853,7 +1795,6 @@ def md_pysceptre_inputs(mo):
     Cells are referred to by position, so the gene and guide matrices must list
     them in the same order.
     """)
-    return
 
 
 @app.cell
@@ -1923,7 +1864,6 @@ def md_pairwise_qc(mo):
     expects pairs that already pass, so we apply it here, with the same function,
     to every pair.
     """)
-    return
 
 
 @app.cell
@@ -2001,7 +1941,6 @@ def md_pairwise_qc_scatter(mo):
     guides (treated) and all the other cells (control) that have a nonzero count of
     the pair's gene. A pair needs enough of each.
     """)
-    return
 
 
 @app.cell
@@ -2032,7 +1971,6 @@ def pairwise_qc_scatter(
             ),
         ]
     )
-    return
 
 
 @app.cell(hide_code=True)
@@ -2044,7 +1982,6 @@ def md_pairs_by_expression(mo):
     pass. Expression is the gene's mean UMIs per cell over every cell kept, in four
     bins.
     """)
-    return
 
 
 @app.cell
@@ -2072,7 +2009,6 @@ def pairs_by_expression(gene_ids, mo, np, pairs_qc, pd, response_matrix):
             pairs_by_expression,
         ]
     )
-    return
 
 
 @app.cell
@@ -2098,7 +2034,6 @@ def md_covariates(mo):
     pysceptre takes the design as a plain matrix, `covariate_matrix`: one row per
     cell, in `cell_ids` order, intercept included.
     """)
-    return
 
 
 @app.cell
@@ -2147,7 +2082,6 @@ def covariates(cell_ids, mdata_qc, mo, np, pd):
             .rename_axis("replicate"),
         ]
     )
-    return
 
 
 @app.cell(hide_code=True)
@@ -2161,7 +2095,6 @@ def md_save(mo):
     the three limits, `uns["source"]` the day object. Writing takes minutes, so it
     runs only when the button is pressed.
     """)
-    return
 
 
 @app.cell
@@ -2197,7 +2130,6 @@ def save_h5mu(
     mdata_qc.write_h5mu(_partial, compression="gzip")
     _partial.replace(OUT)  # only a finished write takes the final name
     mo.md(f"Wrote **{mdata_qc.n_obs:,}** cells to `{OUT}` ({OUT.stat().st_size / 2**30:.1f} GiB).")
-    return
 
 
 @app.cell(hide_code=True)
@@ -2208,7 +2140,6 @@ def md_helpers(mo):
     The functions the steps above call. marimo runs cells in the order their
     variables require, not in page order, so they can live down here.
     """)
-    return
 
 
 @app.cell
@@ -2274,8 +2205,6 @@ def guide_qc_fns():
 
     return (
         calls_by_threshold,
-        headline,
-        house_style,
         plot_by_group,
         plot_calls_by_threshold,
         plot_depth,

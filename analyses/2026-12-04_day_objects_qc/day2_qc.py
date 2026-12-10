@@ -746,27 +746,25 @@ def md_markers(mo):
     mo.md(r"""
     ### Marker and housekeeping genes
 
-    The panel flags some readout genes as markers of day 0, 2 or 4, or as
-    housekeeping genes (`metadata/metadata_genes_final.csv`). A gene with more than
-    one flag counts once, in that order, as in the R QC.
+    The panel labels some readout genes as markers of day 0, 2 or 4, or as
+    housekeeping genes (`gene_label` in `metadata/genes/metadata_genes_final.tsv`),
+    one label per gene.
     """)
     return
 
 
 @app.cell
-def marker_upm(gene_means, mo, np, pd, plot_marker_strip):
-    _meta = pd.read_csv(mo.notebook_dir().parents[1] / "metadata" / "metadata_genes_final.csv")
+def marker_upm(gene_means, mo, pd, plot_marker_strip):
+    _meta = pd.read_csv(mo.notebook_dir().parents[1] / "metadata" / "genes" / "metadata_genes_final.tsv", sep="\t")
     _meta.index = _meta["intended_target_gene_id"].str.replace(r"\.\d+$", "", regex=True)
     _meta = _meta[~_meta.index.duplicated()]  # a gene with two primers has two rows
-    _flags = {
-        "is_d0_marker": "Day 0 marker",
-        "is_d2_marker": "Day 2 marker",
-        "is_d4_marker": "Day 4 marker",
-        "is_housekeeping_gene": "Housekeeping",
+    _labels = {
+        "d0_marker": "Day 0 marker",
+        "d2_marker": "Day 2 marker",
+        "d4_marker": "Day 4 marker",
+        "housekeeping": "Housekeeping",
     }
-    _flagged = _meta[list(_flags)].astype(str).apply(lambda _s: _s.str.lower().eq("true"))
-    _class = pd.Series(np.select([_flagged[_f] for _f in _flags], list(_flags.values()), ""), index=_meta.index)
-    _class = _class[_class != ""]
+    _class = _meta["gene_label"].map(_labels).dropna()
 
     _upm = pd.Series(gene_means["mean_upm"].to_numpy(), index=gene_means.index.str.replace(r"\.\d+$", "", regex=True))
     assert _class.index.isin(_upm.index).all(), "a flagged gene is not in the gene modality"
@@ -777,7 +775,7 @@ def marker_upm(gene_means, mo, np, pd, plot_marker_strip):
             plot_marker_strip(
                 _upm,
                 _class,
-                list(_flags.values()),
+                list(_labels.values()),
                 title=(
                     f"Day-0 markers have a median {_medians['Day 0 marker']:,.0f} UPM; "
                     f"day-2 {_medians['Day 2 marker']:,.1f}, day-4 {_medians['Day 4 marker']:,.1f}"

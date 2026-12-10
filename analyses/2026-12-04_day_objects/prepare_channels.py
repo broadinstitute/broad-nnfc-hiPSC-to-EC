@@ -48,7 +48,7 @@ from compare_all_channels import SAMPLES, channels  # noqa: E402
 STAGED = "gs://hgrm-seqera/igvf-crispr-all/per-channel"
 GUIDE_METADATA = REPO / "metadata" / "guide_metadata" / "guide_metadata.tsv"
 STORE = Path.home() / "Annotations/HG38/GENCODE/gencode.v43.annotation.parquet"
-PANEL = REPO / "metadata" / "metadata_genes_final.csv"
+PANEL = REPO / "metadata" / "genes" / "metadata_genes_final.tsv"
 GTF_ACCESSION = "IGVFFI9561BASO"
 OUT = REPO / "results" / "2026-12-04_day_objects"
 FLOOR = 100
@@ -121,6 +121,7 @@ def prepare(info, workdir: Path) -> dict:
         measurement_set=ms,
         gtf_accession=GTF_ACCESSION,
         readout_genes=PANEL,
+        readout_gene_column="intended_target_gene_id",
         metadata={
             "replicate": str(int(info.replicate)),
             "day": str(int(info.day)),
