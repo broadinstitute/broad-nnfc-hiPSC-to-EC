@@ -1551,6 +1551,7 @@ def few_cell_drivers_report(
     # few-cell drivers: does a hit's increase come from a handful of extreme cells?
     # excess = the group's depth-normalized expression above the all-cell mean; a hit is few-cell driven
     # when its top cells carry at least half of that excess. Decreases cannot be made by a few cells: n/a.
+    mo.stop(calibration_hit_pairs.empty, mo.md("No calibration hit to check."))
     _TOP, _SHARE = 3, 0.5
     _depth = mdata["gene"].obs.loc[cell_ids, "total_counts"].to_numpy()
     _depth = _depth / np.median(_depth)
@@ -1587,8 +1588,6 @@ def few_cell_drivers_report(
             ),
             _drivers.round(2),
         ]
-        if len(calibration_hit_pairs)
-        else mo.md("No calibration hit to check.")
     )
 
     return
@@ -3490,6 +3489,7 @@ def top2a_links(
     _hits = discovery_ihw[
         (discovery_ihw["gene_symbol"] == _GENE) & ((discovery_ihw["q_value"] < FDR) | (discovery_ihw["ihw5_q_value"] < FDR))
     ].merge(dctap_pairs, on=_keys, how="left")
+    mo.stop(_hits.empty, mo.md(f"No significant {_GENE} link on this day."))
 
 
     def _element_trans(element, cutoff):
