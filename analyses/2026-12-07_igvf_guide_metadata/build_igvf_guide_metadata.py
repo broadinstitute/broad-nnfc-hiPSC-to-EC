@@ -234,12 +234,31 @@ def elements_md(mo):
     of the TSS file, the IGVF format's own threshold. `genomic_element` comes from the genome alone, so
     a TSS-targeting element at a gene's other TSS can be an exon; whether it is a positive control is
     the column beside it.
+
+    The one exception is cau's own: it calls every validated enhancer an `enhancer`, wherever it lies.
+    A validated enhancer within 2 kb of its own target gene's TSS is that gene's promoter, so it goes to
+    cau untagged and is classified like any other element. One at another gene's TSS stays an
+    `enhancer`, so that it is never taken for its target's promoter (user's choice, 2026-12-11).
     """)
 
 
 @app.cell
 def element_annotation_cell(elements, ie, known, mo, pd, positive_elements, regions, store, tss):
-    classified = ie.classify_elements(regions, store, tss, promoter_window=ie.PROMOTER_WINDOW, genes=known)
+    _validated = regions[regions.element_category == ie.VALIDATED]
+    _genome = ie.classify_elements(_validated.assign(element_category=""), store, tss,
+                                   promoter_window=ie.PROMOTER_WINDOW, genes=known)
+    _near = (_validated.assign(ensg=_validated.element_id.map(known)).explode("ensg")
+             .merge(tss[["Chromosome", "Start", "ensg"]], on=["Chromosome", "ensg"], suffixes=("", "_tss")))
+    _own_tss = set(_near.element_id[(_near.Start_tss > _near.Start - ie.PROMOTER_WINDOW)
+                                    & (_near.Start_tss < _near.End + ie.PROMOTER_WINDOW)])
+    _at_promoter = set(_genome.element_id[_genome.genomic_element == ie.PROMOTER])
+    _own_promoter = _at_promoter & _own_tss
+
+    classified = ie.classify_elements(
+        regions.assign(element_category=regions.element_category.mask(regions.element_id.isin(_own_promoter), "")),
+        store, tss, promoter_window=ie.PROMOTER_WINDOW, genes=known)
+    if not classified.genomic_element[classified.element_id.isin(_own_promoter)].eq(ie.PROMOTER).all():
+        raise SystemExit("a validated enhancer at its own gene's TSS is not a promoter")
 
     element_annotation = (
         elements[["chrom", "start", "end", "element_id", "design_role"]]
@@ -251,6 +270,9 @@ def element_annotation_cell(elements, ie, known, mo, pd, positive_elements, regi
         raise SystemExit("an element was not classified")
 
     mo.md(f"""
+    Of {len(_validated)} validated enhancers, **{len(_own_promoter)}** sit at their own gene's TSS and are
+    promoters; at another gene's TSS, so still enhancers: {", ".join(sorted(_at_promoter - _own_tss)) or "none"}.
+
     **{len(element_annotation):,} elements** by class and role:
 
     {pd.crosstab(element_annotation.design_role, element_annotation.genomic_element).to_markdown()}

@@ -25,7 +25,9 @@ Terms follow `GLOSSARY.md`. Scope agreed with the user on 2026-12-07.
    element overlapping a target gene's TSS. Its genes: the positive control pairs, the intended gene
    of every TSS-targeting element, and the target gene whose TSS it overlaps.
 3. **Element annotation**: `igvf_export.classify_elements` on every element, promoter window 2 kb,
-   with the genes of step 2 passed as measured.
+   with the genes of step 2 passed as measured. cau calls every validated enhancer an enhancer; one
+   within 2 kb of its own target gene's TSS is passed untagged, so it is a promoter like any other
+   element. One at another gene's TSS stays an enhancer (user's choice, 2026-12-11).
 4. **IGVF table**: `igvf_export.build_table`. Before it, the mapping's guide names become the
    alignment's sequence ids, guides on a safe-targeting element become safe-targeting, and a guide on
    a positive control element is described by it even where the mapping kept a peak. After it, every
