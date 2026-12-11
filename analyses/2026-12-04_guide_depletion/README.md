@@ -37,32 +37,35 @@ non-targeting guide calls.
 
 `test_depletion.py` fits edgePython's (edgeR's) quasi-likelihood
 negative-binomial GLM, `~ replicate + day`, and tests day 2 and day 4 against
-day 0, with Benjamini-Hochberg over the 3,392 elements:
+day 0, with Benjamini-Hochberg over the 3,085 elements:
 
 - **TREAT, H0 |log2 FC| ≤ log2(1.2)**: the main test (`PValue`, `FDR`);
 - **plain, H0 log2 FC = 0**: kept as `PValue_vs0`, `FDR_vs0`.
 
-The null is 20 random partitions of the 1,507 safe-targeting guides into
+The null is 20 random partitions of the 1,537 safe-targeting guides into
 15-guide pseudo-elements, each fitted alongside the real elements.
 
-## Results (2026-12-04)
+## Results (2026-12-11)
 
 | | Day 2 vs day 0 | Day 4 vs day 0 |
 |---|---|---|
-| Elements at FDR < 0.05, TREAT 1.2-fold | 0 | 31 (29 depleted) |
-| Null p < 0.05, TREAT (at most 5%) | 0.1% | 0.3% |
-| Null p < 0.05, plain (expect 5%) | 6.1% | 10.4% |
-| Null median log2 FC | +0.04 | +0.07 |
+| Elements at FDR < 0.05, TREAT 1.2-fold | 3 (all depleted) | 37 (35 depleted) |
+| Null p < 0.05, TREAT (at most 5%) | 0.0% | 0.2% |
+| Null p < 0.05, plain (expect 5%) | 5.3% | 8.6% |
+| Null median log2 FC | +0.03 | +0.06 |
 
 The plain test is not calibrated on day 4: safe-targeting guides drift about
-+0.07 log2 against non-targeting ones by day 4, in every replicate, and a
++0.06 log2 against non-targeting ones by day 4, in every replicate, and a
 shift that small makes the null significant. TREAT is calibrated on both days.
 
-Most depleted on day 4: two elements at the FOXH1 TSS (−1.57, −1.43), KDR's
-promoter (−1.42) and seven elements near KDR on chr4 (−0.85 to −1.68), HAND1
-(−1.19, −0.77), and fitness genes (LSM6, NSRP1, SCFD1, TIPIN, PDCD7, MED1,
-SDF2, GEMIN5, DDX56, CDC6, DNM2, SPAG5, TAF3). Enriched: CBLL1 (+1.14) and TBX3
-(+0.76).
+Day 2: RPL4 (−1.20), RPL23A (−0.79) and DDX56 (−0.76), all promoters.
+
+Depleted on day 4 (35): two elements at the FOXH1 TSS (−1.58, −1.44), KDR's
+promoter (−1.43) and seven elements near KDR on chr4 (−0.61 to −1.68), HAND1
+(−1.19, −0.76), BMPR1A's promoter (−0.79), and 22 elements at fitness genes
+(SUPT6H, SCFD1, ANAPC10, RPL4, LSM6, NSRP1, PDCD7, MED1, DDX56, TIPIN, GEMIN5,
+POLD2, CDC6, NUFIP2, SPAG5, DNM2, TOP2A, YKT6). Enriched: TBX3 (+0.75) and
+CBLL1 (+0.73).
 
 What this shows: those guides are carried by fewer cells on day 4, beyond
 chance, in every replicate, relative to non-targeting guides. It does not say
