@@ -47,12 +47,12 @@ The null is 20 random partitions of the 1,537 safe-targeting guides into
 
 ## Results (2026-12-11)
 
-| | Day 2 vs day 0 | Day 4 vs day 0 |
-|---|---|---|
-| Elements at FDR < 0.05, TREAT 1.2-fold | 3 (all depleted) | 37 (35 depleted) |
-| Null p < 0.05, TREAT (at most 5%) | 0.0% | 0.2% |
-| Null p < 0.05, plain (expect 5%) | 5.3% | 8.6% |
-| Null median log2 FC | +0.03 | +0.06 |
+| | Day 2 vs day 0 | Day 4 vs day 0 | Day 4 vs day 2 |
+|---|---|---|---|
+| Elements at FDR < 0.05, TREAT 1.2-fold | 3 (all depleted) | 37 (35 depleted) | 21 (20 depleted) |
+| Null p < 0.05, TREAT (at most 5%) | 0.0% | 0.2% | 0.0% |
+| Null p < 0.05, plain (expect 5%) | 5.3% | 8.6% | 5.5% |
+| Null median log2 FC | +0.03 | +0.06 | +0.03 |
 
 The plain test is not calibrated on day 4: safe-targeting guides drift about
 +0.06 log2 against non-targeting ones by day 4, in every replicate, and a
