@@ -14,6 +14,17 @@ pixi run python build_counts.py    # a few minutes: reads the three QC outputs
 pixi run python test_depletion.py  # a few minutes: the fit, then 20 calibration fits
 ```
 
+Or the whole analysis, with its plots, in the marimo notebook `guide_depletion.py`
+(`pixi run edit guide_depletion.py`). It does what the two scripts do and writes the
+same files to `results/2026-12-04_guide_depletion/`, and adds:
+
+- the day 4 vs day 2 contrast (`depletion_day4_vs_day2.tsv`);
+- a check of TREAT at its own edge: safe-targeting pseudo-elements thinned to a true
+  log2 FC of −log2(1.2), whose p-values should be close to uniform (`edge_calibration.tsv`);
+- the share of cycling cells (the panel's G2/M and S genes, Tirosh et al. 2016) among
+  those carrying each element's guides, against non-targeting guides (`cycling.tsv`);
+- library sizes, volcanoes per contrast and the calibration Q–Q plots.
+
 ## What it does
 
 `build_counts.py` reads `results/2026-12-04_day_objects_qc/day{0,2,4}_pass_qc.h5mu`
